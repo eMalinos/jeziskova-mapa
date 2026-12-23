@@ -5,6 +5,7 @@ import { CITIES } from './cities.js';
 import { REWARDS, loadSettings, saveSettings, loadProgress, saveProgress, cityOf, unlocked, isOn } from './store.js';
 import { syncSpots, respawn, spotInfo } from './spots.js';
 import { GAMES } from './games/index.js';
+import { guideScreen, hush } from './games/ui.js';
 import { CARDS, TREE_ITEMS, SNOWMAN_ITEMS, treeCount, snowmanCount, drawTree, drawSnowman, prize } from './collection.js';
 
 const $ = (id) => document.getElementById(id);
@@ -197,15 +198,19 @@ function openSpot(i) {
 }
 
 let stopGame = null;
-function closeGame() {
+// Stop the running game and give it a fresh body: its leftover timers can only write into the detached old one.
+function resetGame() {
   if (stopGame) stopGame();
   stopGame = null;
-  $('game').hidden = true;
-  // A fresh body: timers of the game just left can only write into the detached old one.
+  hush();
   const fresh = document.createElement('div');
   fresh.className = 'gbody';
   fresh.id = 'gBody';
   $('gBody').replaceWith(fresh);
+}
+function closeGame() {
+  resetGame();
+  $('game').hidden = true;
   state.paused = false;
   last = 0;
   if (map) requestAnimationFrame(loop);
@@ -237,8 +242,9 @@ function startGame(g, special, spot, elf) {
       if (freed) toast(`${freed.name} zase letí a děkuje ti!`);
     },
   };
-  stopGame = g.start($('gBody'), api) || null;
-  $('backBtn').focus();
+  const guide = () => { resetGame(); $('guideBtn').hidden = false; guideScreen($('gBody'), g, () => { resetGame(); stopGame = g.start($('gBody'), api) || null; }); };
+  $('guideBtn').onclick = guide;
+  guide();
 }
 $('backBtn').addEventListener('click', closeGame);
 
@@ -340,7 +346,7 @@ function fillCard(t, p, city, over, practicing) {
   }
   const help = !santa && progress.stuck?.id === id;
   $('iHelp').hidden = !help;
-  if (help) setText('iHelp', `Pomoct hrou: ${stuckGame().name}`);
+  if (help) setText('iHelp', `▶ Pomoz hrou: ${stuckGame().name}`);
   setText('iFrom', from); setText('iFromSub', fromSub); setText('iTo', to); setText('iToSub', toSub);
   $('iPct').style.width = (f * 100).toFixed(1) + '%';
   const grid = $('igrid');

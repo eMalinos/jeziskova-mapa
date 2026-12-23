@@ -11,12 +11,55 @@ export const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l
 
 // End screen: a star, a headline and one button that hands the result back to the map.
 export function finishScreen(el, title, text, onDone) {
+  // The game is won: "how to play" would only restart it and throw the win away.
+  const help = document.getElementById('guideBtn');
+  if (help) help.hidden = true;
   el.innerHTML = `<div class="gwrap"><div style="position:relative;width:150px"><div style="width:150px">${santaHead()}</div><div class="pop" style="position:absolute;right:-30px;top:-14px;width:64px">${STAR}</div></div><p class="gbig"></p><p style="margin:0;font-size:20px;max-width:30ch"></p><button class="gbtn">Hotovo</button></div>`;
   el.querySelector('.gbig').textContent = title;
   el.querySelector('p+p').textContent = text;
   const b = el.querySelector('button');
   b.addEventListener('click', () => { b.disabled = true; onDone(); }, { once: true });
   b.focus();
+}
+
+const HAND = '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M14 4a4 4 0 0 1 8 0v16l2-1a4 4 0 0 1 4 1l1 1 2-1a4 4 0 0 1 5 3l1 4v9c0 6-5 11-11 11h-4c-4 0-7-2-9-5L4 29a4 4 0 0 1 6-5l4 4z" fill="#FFF" stroke="#3B2416" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+
+// Read text aloud in Czech, only if the device has a Czech voice (an English voice reading Czech helps nobody).
+const czechVoice = () => globalThis.speechSynthesis?.getVoices().find((v) => /^cs/i.test(v.lang));
+globalThis.speechSynthesis?.getVoices(); // voices load lazily: ask early
+export function say(text) {
+  const voice = czechVoice();
+  if (!voice) return false;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = voice; u.lang = voice.lang; u.rate = 0.95;
+  speechSynthesis.speak(u);
+  return true;
+}
+export const hush = () => globalThis.speechSynthesis?.cancel();
+
+// Before a game: what to do, with a hand showing the gesture, read aloud where possible.
+export function guideScreen(el, g, onPlay) {
+  el.innerHTML = `<div class="gwrap guide"><div class="demo"><div>${g.icon}</div><div class="hand${g.drag ? ' drag' : ''}">${HAND}</div></div>
+    <p class="gbig"></p><ol></ol><div class="row"><button class="say" hidden>🔊 Přečti mi to</button><button class="gbtn">Hrát!</button></div></div>`;
+  el.querySelector('.gbig').textContent = 'Jak se hraje?';
+  const how = g.how || [g.desc];
+  el.querySelector('ol').append(...how.map((t, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<b>${i + 1}</b><span></span>`;
+    li.lastChild.textContent = t;
+    return li;
+  }));
+  const text = `${g.name}. ${how.join(' ')}`;
+  const sayBtn = el.querySelector('.say');
+  const read = () => { sayBtn.hidden = !say(text); };
+  read();
+  // Voices can arrive a moment later; then offer the button (and read once).
+  if (sayBtn.hidden && globalThis.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', () => { if (el.isConnected && sayBtn.hidden) read(); }, { once: true });
+  sayBtn.addEventListener('click', read);
+  const play = el.querySelector('.gbtn');
+  play.addEventListener('click', () => { hush(); onPlay(); }, { once: true });
+  play.focus();
 }
 
 export function shake(node) {
