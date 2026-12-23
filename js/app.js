@@ -5,7 +5,7 @@ import { CITIES } from './cities.js';
 import { REWARDS, loadSettings, saveSettings, loadProgress, saveProgress, cityOf, unlocked, isOn } from './store.js';
 import { syncSpots, respawn, spotInfo } from './spots.js';
 import { GAMES } from './games/index.js';
-import { guideScreen, hush } from './games/ui.js';
+import { guideScreen, hush, levelOf } from './games/ui.js';
 import { CARDS, TREE_ITEMS, SNOWMAN_ITEMS, treeCount, snowmanCount, drawTree, drawSnowman, prize } from './collection.js';
 
 const $ = (id) => document.getElementById(id);
@@ -192,6 +192,27 @@ function renderGames() {
   $('tiles').replaceChildren(...tiles);
 }
 $('gamesBtn').addEventListener('click', () => { renderGames(); openSheet('gamesSheet'); });
+
+// Quick find: each tap flies the map to the next ready gift (a stuck elf first), so nobody has to search.
+let findAt = -1;
+function findTargets(now) {
+  const list = progress.stuck ? [['elf', progress.stuck.id]] : [];
+  progress.spots.forEach((s, i) => { if (now >= s.readyAt) list.push(['gift', i]); });
+  return list;
+}
+$('findBtn').addEventListener('click', () => {
+  const list = findTargets(Date.now());
+  if (!list.length || !map) return;
+  findAt = (findAt + 1) % list.length;
+  closeCard();
+  map.showThing(...list[findAt]);
+});
+function syncFind(now) {
+  const n = findTargets(now).length, btn = $('findBtn');
+  if (btn.hidden !== !n) btn.hidden = !n;
+  const txt = String(n);
+  if ($('findCount').textContent !== txt) $('findCount').textContent = txt;
+}
 function openSpot(i) {
   const s = spotInfo(progress.spots[i], Date.now());
   if (s.ready) startGame(s.game, s.special, i);
@@ -223,6 +244,7 @@ function startGame(g, special, spot, elf) {
   const api = {
     home: cityOf(settings.home),
     progress,
+    level: levelOf(progress.stars),
     finish({ stars = 1, gifts = 0, letter, letterAt } = {}) {
       if (api.done) return;
       api.done = true;
@@ -242,7 +264,7 @@ function startGame(g, special, spot, elf) {
       if (freed) toast(`${freed.name} zase letí a děkuje ti!`);
     },
   };
-  const guide = () => { resetGame(); $('guideBtn').hidden = false; guideScreen($('gBody'), g, () => { resetGame(); stopGame = g.start($('gBody'), api) || null; }); };
+  const guide = () => { resetGame(); $('guideBtn').hidden = false; guideScreen($('gBody'), g, api.level, () => { resetGame(); stopGame = g.start($('gBody'), api) || null; }); };
   $('guideBtn').onclick = guide;
   guide();
 }
@@ -372,6 +394,7 @@ function loop(ts) {
   const tEnd = tEnd0, left = off ? off.left : tEnd - t;
   map.render({ t, stops, p, city, left, rewards: flags, selected: state.selected, gifts: progress.spots.map((s) => spotInfo(s, Date.now())), stuck: progress.stuck?.id });
   checkStuck(Date.now());
+  syncFind(Date.now());
   if (!snow.hidden && !reduced.matches) drawSnow(true);
   checkLetter(Date.now());
 

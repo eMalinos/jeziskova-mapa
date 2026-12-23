@@ -1,5 +1,5 @@
 // Zabal dárek: pick the wrapping paper with the same picture as the gift's sticker. Five rounds.
-import { finishScreen, shake, shuffle, rnd } from './ui.js';
+import { finishScreen, shake, shuffle, rnd, byLevel } from './ui.js';
 
 const SHAPES = {
   srdíčko: 'M12 21C5 15 2 11 2 7.5A4.5 4.5 0 0 1 12 5a4.5 4.5 0 0 1 10 2.5C22 11 19 15 12 21z',
@@ -31,10 +31,14 @@ export default {
       const shape = names[rnd(names.length)], [cName, color] = COLORS[rnd(COLORS.length)];
       const otherShape = shuffle(names.filter((s) => s !== shape))[0];
       const otherColor = shuffle(COLORS.filter((c) => c[1] !== color))[0];
+      // Easy: two look-alikes (same colour or same shape). Harder levels add more papers.
+      const extra = shuffle(names.flatMap((sh) => COLORS.map((c) => ({ shape: sh, color: c[1], ok: false }))).filter((o) => o.shape !== shape || o.color !== color)
+        .filter((o) => !(o.shape === otherShape && o.color === color) && !(o.shape === shape && o.color === otherColor[1])));
       const options = shuffle([
         { shape, color, ok: true },
         { shape: otherShape, color, ok: false },
         { shape, color: otherColor[1], ok: false },
+        ...extra.slice(0, byLevel(api, [0, 1, 3])),
       ]);
       el.innerHTML = `<div class="gwrap"><p class="gbig">Najdi papír se stejným obrázkem <span style="color:#FFC94D">${round + 1}/5</span></p>
         <div class="box" style="width:150px;height:150px;position:relative">
@@ -42,7 +46,7 @@ export default {
           <div style="position:absolute;left:50%;top:55%;width:56px;height:56px;transform:translate(-50%,-50%);background:#FFF;border-radius:50%;padding:8px">
             <svg viewBox="0 0 24 24" style="width:100%;height:100%" role="img" aria-label="${cName} ${shape}"><path d="${SHAPES[shape]}" fill="${color}"/></svg></div>
         </div>
-        <div class="opts" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%;max-width:520px"></div></div>`;
+        <div class="opts" style="display:grid;grid-template-columns:repeat(${options.length === 4 ? 2 : 3},minmax(0,1fr));gap:14px;width:100%;max-width:${options.length === 4 ? 360 : 520}px"></div></div>`;
       const opts = el.querySelector('.opts');
       options.forEach((o) => {
         const b = document.createElement('button');

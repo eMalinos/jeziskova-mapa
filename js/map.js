@@ -138,6 +138,7 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
   ov.append(sleigh);
 
   const giftEls = [];
+  let lastGifts = [];
 
   // Camera: follows Santa until the map is dragged or zoomed (finger, mouse or wheel); then it stays
   // where it was put until "Najdi saně" or a minute without touching it.
@@ -298,6 +299,7 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
       place(d.el, x, y);
     });
 
+    lastGifts = gifts;
     gifts.forEach((g, i) => {
       let el = giftEls[i];
       if (!el) {
@@ -321,7 +323,7 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
 
     let selHelper = null;
     helpers.forEach((hp) => {
-      const st = helperAt(hp, helperTime(hp));
+      const st = hp.at = helperAt(hp, helperTime(hp));
       const [x, y] = S(...U(st.lon, st.lat));
       const { flip, rot } = sideTransform(st.hd);
       const sel = selected === hp.id, isStuck = stuck === hp.id;
@@ -348,5 +350,20 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
     place(sleigh, sx, sy, rot, flip);
   }
 
-  return { render };
+  // Fly the camera to a gift (index) or an elf (id) and make it blink, so a child finds it without searching.
+  function showThing(kind, key) {
+    const target = kind === 'gift' ? lastGifts[key] : helpers.find((h) => h.id === key)?.at;
+    const el = kind === 'gift' ? giftEls[key] : helpers.find((h) => h.id === key)?.el;
+    if (!target || !view) return;
+    const [x, y] = U(target.lon, target.lat);
+    free = { cx: x, cy: y, W: Math.min(view.Wfar, 220) };
+    lastTouch = Date.now();
+    el.classList.remove('hl');
+    void el.offsetWidth;
+    el.classList.add('hl');
+    // Drop the class afterwards: a hidden marker that shows again would replay the blink.
+    clearTimeout(el._hl);
+    el._hl = setTimeout(() => el.classList.remove('hl'), 2800);
+  }
+  return { render, showThing };
 }

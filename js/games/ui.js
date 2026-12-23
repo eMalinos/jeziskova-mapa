@@ -1,6 +1,12 @@
 // Small shared pieces for the mini games.
 import { santaHead } from '../sleigh.js';
 
+// Difficulty grows with the stars collected: 1 (start), 2 from 15 stars, 3 from 40.
+export const LEVEL_AT = [0, 15, 40];
+export const levelOf = (stars) => (stars >= LEVEL_AT[2] ? 3 : stars >= LEVEL_AT[1] ? 2 : 1);
+// Pick the value for this level from [easy, middle, hard].
+export const byLevel = (api, list) => list[(api.level || 1) - 1];
+
 export const rnd = (n) => Math.floor(Math.random() * n);
 export const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -39,11 +45,16 @@ export function say(text) {
 export const hush = () => globalThis.speechSynthesis?.cancel();
 
 // Before a game: what to do, with a hand showing the gesture, read aloud where possible.
-export function guideScreen(el, g, onPlay) {
+export function guideScreen(el, g, level, onPlay) {
   el.innerHTML = `<div class="gwrap guide"><div class="demo"><div>${g.icon}</div><div class="hand${g.drag ? ' drag' : ''}">${HAND}</div></div>
-    <p class="gbig"></p><ol></ol><div class="row"><button class="say" hidden>🔊 Přečti mi to</button><button class="gbtn">Hrát!</button></div></div>`;
+    <p class="gbig"></p><p class="lvlchip" hidden></p><ol></ol><div class="row"><button class="say" hidden>🔊 Přečti mi to</button><button class="gbtn">Hrát!</button></div></div>`;
   el.querySelector('.gbig').textContent = 'Jak se hraje?';
-  const how = g.how || [g.desc];
+  const how = [...(g.how || [g.desc]), ...(level > 1 && g.hard ? g.hard : [])];
+  if (g.levels) {
+    const chip = el.querySelector('.lvlchip');
+    chip.hidden = false;
+    chip.textContent = `Úroveň ${level} ${'★'.repeat(level)}${'☆'.repeat(3 - level)}` + (level < 3 ? ` · těžší od ${LEVEL_AT[level]} hvězdiček` : ' · nejtěžší');
+  }
   el.querySelector('ol').append(...how.map((t, i) => {
     const li = document.createElement('li');
     li.innerHTML = `<b>${i + 1}</b><span></span>`;

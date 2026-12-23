@@ -1,5 +1,5 @@
 // Zahraj na rolničky: watch the bells light up, then tap them in the same order. Melodies grow from 2 to 5 notes.
-import { finishScreen, shake, rnd } from './ui.js';
+import { finishScreen, shake, rnd, byLevel } from './ui.js';
 
 const BELLS = [['červená', '#E5484D', 523.3], ['zelená', '#2FA36B', 659.3], ['modrá', '#4E8FE8', 784.0], ['žlutá', '#F2B632', 1046.5]];
 const bell = (c) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 0-6 3-6 7v5l-2 3h16l-2-3v-5c0-4-2-7-6-7z" fill="${c}"/><circle cx="12" cy="20" r="2" fill="#C9A24A"/><path d="M9 3q3-3 6 0" stroke="#FFF" stroke-width="2" fill="none"/>
@@ -27,7 +27,11 @@ export default {
   desc: 'Zopakuj melodii, kterou zahrají rolničky.',
   icon: bell('#F2B632'),
   start(el, api) {
-    let seq = [rnd(4), rnd(4)], pos = 0, listening = false, alive = true;
+    const LONG = byLevel(api, [5, 6, 7]), TEMPO = byLevel(api, [650, 550, 460]); // longer, quicker tunes on harder levels
+    // Never the same bell twice in a row: two quick flashes of one bell blur into one.
+    const nextBell = (prev) => (prev + 1 + rnd(3)) % 4;
+    const first = rnd(4);
+    let seq = [first, nextBell(first)], pos = 0, listening = false, alive = true;
     const timers = [];
     el.innerHTML = `<div class="gwrap"><p class="gbig msg">Poslouchej…</p>
       <div class="bells" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%;max-width:420px"></div>
@@ -50,13 +54,13 @@ export default {
         }
         if (++pos === seq.length) {
           listening = false;
-          if (seq.length >= 5) {
+          if (seq.length >= LONG) {
             alive = false;
             timers.push(setTimeout(() => finishScreen(el, 'Krásná melodie!', 'Rolničky na saních teď zvoní přesně tak, jak mají.', () => api.finish({ stars: 1, gifts: 3 })), 700));
             return;
           }
           msg.textContent = 'Výborně!';
-          seq.push(rnd(4));
+          seq.push(nextBell(seq.at(-1)));
           timers.push(setTimeout(play, 1100));
         }
       });
@@ -73,8 +77,8 @@ export default {
       if (!alive) return;
       msg.textContent = 'Poslouchej…';
       el.querySelector('.lvl').textContent = `Melodie: ${seq.length} tóny`;
-      seq.forEach((i, n) => timers.push(setTimeout(() => flash(i), 700 + n * 650)));
-      timers.push(setTimeout(() => { pos = 0; listening = true; msg.textContent = 'Teď ty!'; }, 700 + seq.length * 650));
+      seq.forEach((i, n) => timers.push(setTimeout(() => flash(i), 700 + n * TEMPO)));
+      timers.push(setTimeout(() => { pos = 0; listening = true; msg.textContent = 'Teď ty!'; }, 700 + seq.length * TEMPO));
     }
     play();
     return () => { alive = false; timers.forEach(clearTimeout); };

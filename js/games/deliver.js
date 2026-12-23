@@ -1,14 +1,12 @@
 // Rozvoz dárků: tap a glowing house in Czechia while the sleigh flies past it.
 import { sleighSVG, sideTransform } from '../sleigh.js';
-import { gift, finishScreen, svgButton } from './ui.js';
+import { gift, finishScreen, svgButton, byLevel } from './ui.js';
 
 // Same projection as data/czmap.json: equirectangular around 49.8° N, 181 px per degree.
 const COS = Math.cos(49.8 * Math.PI / 180);
 const P = (lat, lon) => [27 + (lon - 12.09) * COS * 181, 228 + (51.06 - lat) * 181];
 const HOUSES = [['Ostrava', 49.8209, 18.2625], ['Olomouc', 49.5938, 17.2509], ['Zlín', 49.2265, 17.6707], ['Brno', 49.1951, 16.6068],
   ['České Budějovice', 48.9745, 14.4743], ['Plzeň', 49.7384, 13.3736], ['Karlovy Vary', 50.231, 12.8712], ['Liberec', 50.7663, 15.0543]];
-const NEAR = 70;
-const LAP_MS = 45000;
 
 const houseSVG = (win) => `<path d="M-22 -2L0 -22L22 -2Z" fill="#C4473F" stroke="#3B2416" stroke-width="3" stroke-linejoin="round"/>
   <rect x="-16" y="-2" width="32" height="24" rx="3" fill="#F2E6D0" stroke="#3B2416" stroke-width="2.4"/><rect class="win" x="-10" y="4" width="10" height="10" rx="2" fill="${win}"/>
@@ -21,6 +19,8 @@ export default {
   icon: gift(),
   start(el, api) {
     let raf = 0, alive = true;
+    // Harder levels: the sleigh flies faster and the house lights up only when it is closer.
+    const NEAR = byLevel(api, [70, 60, 52]), LAP_MS = byLevel(api, [45000, 36000, 28000]);
     const home = P(api.home.lat, api.home.lon);
     const pts = [[800, 170], ...HOUSES.map(([, la, lo]) => P(la, lo)), home];
     const segs = [];
