@@ -2,7 +2,7 @@
 import { finishScreen } from './ui.js';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-const MOON = '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M40 40A20 20 0 0 1 18 8a20 20 0 1 0 22 32z" fill="#FFD978"/><circle cx="44" cy="12" r="2" fill="#FFF"/><circle cx="50" cy="24" r="1.5" fill="#FFF"/></svg>';
+const MOON = '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M40 40A20 20 0 0 1 18 8a20 20 0 1 0 22 32z" fill="#FFD978"/><circle cx="44" cy="12" r="2" fill="#FFF" stroke="none"/><circle cx="50" cy="24" r="1.5" fill="#FFF" stroke="none"/></svg>';
 
 export default {
   id: 'sleep',

@@ -1,13 +1,14 @@
 // Vánoční pexeso: find the six pairs.
 import { finishScreen, shuffle, gift } from './ui.js';
+import { santaHead, elfHead, deerHead } from '../sleigh.js';
 
 const PICS = [
+  ['Ježíšek', santaHead()],
+  ['skřítek', elfHead('#2E9E5B')],
+  ['Rudolf', deerHead({ red: true, mood: 'happy' })],
   ['dárek', gift()],
-  ['stromeček', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L19 12H15L20 20H4L9 12H5Z" fill="#1F8A4C"/><rect x="10.5" y="20" width="3" height="3" fill="#7A4E26"/></svg>'],
-  ['hvězda', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z" fill="#FFC94D"/></svg>'],
-  ['zvoneček', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 0-6 3-6 7v5l-2 3h16l-2-3v-5c0-4-2-7-6-7z" fill="#F2B632"/><circle cx="12" cy="20" r="2" fill="#C9A24A"/><path d="M9 3q3-3 6 0" stroke="#E5484D" stroke-width="2" fill="none"/></svg>'],
-  ['sněhulák', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="16" r="6" fill="#FFF"/><circle cx="12" cy="7.5" r="4" fill="#FFF"/><path d="M12 8l3 .8-3 .6z" fill="#F08A24"/><circle cx="10.6" cy="6.8" r=".8" fill="#1A1440"/><circle cx="13.4" cy="6.8" r=".8" fill="#1A1440"/></svg>'],
-  ['lízátko', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22V8a4 4 0 0 0-8 0" stroke="#E5484D" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M15 22V8a4 4 0 0 0-8 0" stroke="#FFF" stroke-width="4" fill="none" stroke-dasharray="2 3" stroke-linecap="round"/></svg>'],
+  ['stromeček', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L19 12H15L20 20H4L9 12H5Z" fill="#1F8A4C"/><rect x="10.5" y="20" width="3" height="3" fill="#7A4E26"/><circle cx="10" cy="14" r="1.2" fill="#E5484D"/><circle cx="14" cy="10" r="1.2" fill="#FFC94D"/><circle cx="14.5" cy="16.5" r="1.2" fill="#4E8FE8"/></svg>'],
+  ['sněhulák', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="16" r="6" fill="#FFF"/><circle cx="12" cy="7.5" r="4" fill="#FFF"/><path d="M12 8l3 .8-3 .6z" fill="#F08A24"/><circle cx="10.6" cy="6.8" r=".8" fill="#1A1440"/><circle cx="13.4" cy="6.8" r=".8" fill="#1A1440"/><path d="M8 11.5q4 2 8 0" stroke="#E5484D" stroke-width="1.6" fill="none"/></svg>'],
 ];
 
 export default {

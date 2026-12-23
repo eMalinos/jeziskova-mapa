@@ -67,12 +67,13 @@ function applyRewards() {
   if (f.snow) drawSnow(false);
   $('garland').hidden = !f.garland;
   $('starCount').textContent = progress.stars;
+  $('cardCount').textContent = `${progress.cards.length}/${CARDS.length}`;
   return f;
 }
 let flags = applyRewards();
 
-// ---------- my corner: rewards, tree, snowman, card album ----------
-function renderCorner() {
+// ---------- my corner (tree, snowman), rewards on the map and the card album: three sheets ----------
+function renderRewards() {
   const next = REWARDS.find((r) => !unlocked(progress, r));
   $('rsub').textContent = next
     ? `Máš ${progress.stars} ${starWord(progress.stars)}. Další odměna za ${next.need - progress.stars}.`
@@ -98,12 +99,16 @@ function renderCorner() {
     }
     return row;
   }));
+}
+function renderCorner() {
   const tc = treeCount(progress.pieces), sc = snowmanCount(progress.pieces);
   $('myTree').innerHTML = drawTree(tc);
   $('mySnowman').innerHTML = drawSnowman(sc);
   $('treeNote').textContent = tc < TREE_ITEMS.length ? `${tc} z ${TREE_ITEMS.length} ozdob. Další: ${TREE_ITEMS[tc]}` : 'Stromeček je celý ozdobený!';
   $('snowNote').textContent = sc < SNOWMAN_ITEMS.length ? `${sc} z ${SNOWMAN_ITEMS.length}. Další: ${SNOWMAN_ITEMS[sc]}` : 'Sněhulák má všechno!';
-  $('albumNote').textContent = `${progress.cards.length} z ${CARDS.length} kartiček`;
+}
+function renderCards() {
+  $('albumNote').textContent = `Máš ${progress.cards.length} z ${CARDS.length} kartiček. Nové dostaneš za dohrané hry.`;
   $('album').replaceChildren(...CARDS.map((c) => {
     const owned = progress.cards.includes(c.id);
     const d = document.createElement('div');
@@ -122,7 +127,9 @@ document.querySelectorAll('.sheet').forEach((s) => {
   s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) s.hidden = true; });
   s.addEventListener('keydown', (e) => { if (e.key === 'Escape') s.hidden = true; });
 });
-$('starsBtn').addEventListener('click', () => { renderCorner(); openSheet('cornerSheet'); });
+$('starsBtn').addEventListener('click', () => { renderRewards(); openSheet('rewardsSheet'); });
+$('cardsBtn').addEventListener('click', () => { renderCards(); openSheet('cardsSheet'); });
+$('cornerBtn').addEventListener('click', () => { renderCorner(); openSheet('cornerSheet'); });
 
 // ---------- games ----------
 // Games live in gifts on the map; this list shows the same gifts for anyone who'd rather not search.
@@ -244,6 +251,8 @@ function showPrize(stars, gifts, { piece, card }, fresh) {
   $('pText').textContent = lines.join(' ');
   const pc = $('pCard');
   pc.hidden = !card;
+  $('pMore').dataset.to = card ? 'cards' : 'corner';
+  $('pMore').textContent = card ? 'Moje kartičky' : 'Můj kout';
   if (card) {
     pc.querySelector('.kart').innerHTML = card.art();
     pc.querySelector('small').textContent = 'Nová kartička · ' + card.kind;
@@ -252,7 +261,11 @@ function showPrize(stars, gifts, { piece, card }, fresh) {
   }
   openSheet('prizeSheet');
 }
-$('pMore').addEventListener('click', () => { $('prizeSheet').hidden = true; renderCorner(); openSheet('cornerSheet'); });
+// The prize sheet's button leads to what was just won: the card album, or the tree and snowman.
+$('pMore').addEventListener('click', () => {
+  $('prizeSheet').hidden = true;
+  if ($('pMore').dataset.to === 'cards') { renderCards(); openSheet('cardsSheet'); } else { renderCorner(); openSheet('cornerSheet'); }
+});
 
 // ---------- settings ----------
 const citySel = $('city');
@@ -282,6 +295,7 @@ function select(id) {
   cardFor = null;
 }
 $('infoX').addEventListener('click', () => select(state.selected));
+const closeCard = () => { if (state.selected) select(state.selected); };
 
 function letterStatus(now) {
   if (!progress.letter.length) return 'zatím nenapsaný';
@@ -380,7 +394,7 @@ function loop(ts) {
   if (state.selected) fillCard(t, p, city, over, practicing);
 }
 
-createMap($('map'), { onSelect: select, onGift: openSpot, helperTime: (h) => elfTime(h, Date.now()) }).then((m) => {
+createMap($('map'), { onSelect: select, onGift: openSpot, helperTime: (h) => elfTime(h, Date.now()), onEmpty: closeCard }).then((m) => {
   map = m;
   $('load').remove();
   requestAnimationFrame(loop);

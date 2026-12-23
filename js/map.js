@@ -56,7 +56,7 @@ const GIFT = (box, lid, ribbon) => `<svg viewBox="0 0 48 48" aria-hidden="true">
 const GIFTS = [['#E5484D', '#FF6B6E', '#FFC94D'], ['#4E8FE8', '#6FA8FF', '#FFC94D'], ['#2FA36B', '#4CC287', '#E5484D'], ['#8E5BD9', '#A97CEB', '#5EE0B5']];
 const GOLD = ['#F2B632', '#FFD35C', '#E5484D'];
 
-export async function createMap(root, { onSelect, onGift, helperTime }) {
+export async function createMap(root, { onSelect, onGift, helperTime, onEmpty }) {
   const data = await fetch('data/world.json').then((r) => {
     if (!r.ok) throw new Error('Mapu se nepodařilo načíst');
     return r.json();
@@ -139,6 +139,67 @@ export async function createMap(root, { onSelect, onGift, helperTime }) {
 
   const giftEls = [];
 
+  // Camera: follows Santa until the map is dragged or zoomed (finger, mouse or wheel); then it stays
+  // where it was put until "Najdi saně" or a minute without touching it.
+  const IDLE = 60e3;
+  let view = null, free = null, lastTouch = 0; // view: last rendered { cx, cy, W, vw, vh }
+  const follow = document.createElement('button');
+  follow.className = 'follow';
+  follow.hidden = true;
+  follow.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#1A1440" stroke-width="2.5"/><circle cx="12" cy="12" r="3" fill="#E5484D"/></svg>Najdi saně';
+  follow.addEventListener('click', () => { free = null; });
+  root.append(follow);
+  const pointers = new Map();
+  let dragged = false, pinch = 0;
+  const zoomAt = (px, py, f) => {
+    // Keep the world point under the finger or cursor in place while zooming.
+    const c = free || view, W = Math.min(view.Wfar, Math.max(20, c.W * f)), k = W / c.W; // never wider than the whole map
+    free = { cx: c.cx + (px / view.vw - 0.5) * c.W * (1 - k), cy: c.cy + (py / view.vh - 0.5) * c.W * view.vh / view.vw * (1 - k), W };
+    lastTouch = Date.now();
+  };
+  root.addEventListener('pointerdown', (e) => {
+    if (!view || e.button > 0) return;
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 1) dragged = false;
+    if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  });
+  addEventListener('pointermove', (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev || !view) return;
+    const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+    if (!dragged && Math.hypot(dx, dy) < 6 && pointers.size === 1) return; // still a tap
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    dragged = true;
+    root.classList.add('dragging');
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const r = root.getBoundingClientRect();
+      if (pinch) zoomAt((a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top, pinch / d);
+      pinch = d;
+      return;
+    }
+    const c = free || view, u = c.W / view.vw;
+    free = { cx: c.cx - dx * u, cy: c.cy - dy * u, W: c.W };
+    lastTouch = Date.now();
+  });
+  const up = (e) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = 0;
+    if (!pointers.size) root.classList.remove('dragging');
+  };
+  addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
+  // A drag that started on a gift or a sleigh must not also open it.
+  root.addEventListener('click', (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
+  // A tap on the map itself (not on a sleigh, gift or button) closes an open card.
+  root.addEventListener('click', (e) => { if (!e.target.closest('button')) onEmpty(); });
+  root.addEventListener('wheel', (e) => {
+    if (!view) return;
+    e.preventDefault();
+    const r = root.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(e.deltaY * 0.002));
+  }, { passive: false });
+
   let routeFor = null, routePts = '';
 
   function render({ t, stops, p, city, left, rewards, selected, gifts, stuck }) {
@@ -150,11 +211,21 @@ export async function createMap(root, { onSelect, onGift, helperTime }) {
     const Wfar = Math.min(1000, WORLD_H * vw / vh);
     const Wnear = 37 * 1.35 * vw / mapW; // Czechia is ~37 units wide
     const h = Math.min(1, Math.max(0, left / (3 * HOUR)));
-    const W = Wnear * Math.pow(Wfar / Wnear, h), H = W * vh / vw;
+    if (free && Date.now() - lastTouch > IDLE && !pointers.size) free = null;
     const [px, py] = U(p.lon, p.lat);
-    const cx = px + (0.5 - fx) * W;
+    let W = Wnear * Math.pow(Wfar / Wnear, h), cx = px + (0.5 - fx) * W, cy;
+    if (free) {
+      W = free.W = Math.min(free.W, Wfar); // the screen may have turned since
+      // The world repeats sideways (two copies are drawn), so keep the camera within one width of the middle.
+      free.cx = ((free.cx + 1000) % 2000 + 2000) % 2000 - 1000;
+      cx = free.cx;
+    }
+    const H = W * vh / vw;
     // Allow a little open sea above the map so the pole (and Santa on it) is never cut off.
-    const cy = Math.min(WORLD_H - H / 2 + 40, Math.max(H / 2 - 160, py + (0.5 - fy) * H));
+    cy = Math.min(WORLD_H - H / 2 + 40, Math.max(H / 2 - 160, free ? free.cy : py + (0.5 - fy) * H));
+    if (free) free.cy = cy;
+    view = { cx, cy, W, vw, vh, Wfar };
+    follow.hidden = !free;
     const vx = cx - W / 2, vy = cy - H / 2;
     svg.setAttribute('viewBox', `${vx.toFixed(2)} ${vy.toFixed(2)} ${W.toFixed(2)} ${H.toFixed(2)}`);
     // Overlay markers use whichever copy of the world is nearest the camera.

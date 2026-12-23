@@ -79,13 +79,13 @@ const reins = (from, to) => to.map(([x, y]) => `<path d="M60 22Q${(60 + x) / 2} 
 export function sleighSVG() {
   const far = [96, 132].map((x) => deer(x, 26, 0.92, false, true)).join('');
   const near = [90, 126].map((x) => deer(x, 34, 1, false, false)).join('');
-  return `<svg viewBox="-2 -22 196 82" aria-hidden="true">${reins(60, [[101, 21], [95, 29]])}${far}${sled('#D7323A', '#F2C14E', SANTA_RIDER)}${near}${deer(164, 30, 1, true, false)}
+  return `<svg class="inked" viewBox="-2 -22 196 82" aria-hidden="true">${reins(60, [[101, 21], [95, 29]])}${far}${sled('#D7323A', '#F2C14E', SANTA_RIDER)}${near}${deer(164, 30, 1, true, false)}
     <path d="M110 27H170M104 31H164" stroke="#6B4226" stroke-width=".9" opacity=".8"/></svg>`;
 }
 
 // A helper elf's small sleigh with one pair of reindeer, in the elf team's colour. Box 116 × 82.
 export function helperSVG(color, cap = '#E5484D') {
-  return `<svg viewBox="-2 -22 116 82" aria-hidden="true">${reins(60, [[95, 21], [89, 29]])}${deer(90, 26, 0.92, false, true)}${sled(color, '#F4F7FF', ELF_RIDER(color, cap))}${deer(84, 34, 1, false, false)}</svg>`;
+  return `<svg class="inked" viewBox="-2 -22 116 82" aria-hidden="true">${reins(60, [[95, 21], [89, 29]])}${deer(90, 26, 0.92, false, true)}${sled(color, '#F4F7FF', ELF_RIDER(color, cap))}${deer(84, 34, 1, false, false)}</svg>`;
 }
 
 // A reindeer head from the front, for cards and games. Box 120 × 120.
@@ -99,7 +99,7 @@ export function deerHead({ red = false, lights = false, scarf = false, mood = 's
     : mood === 'hungry'
       ? `<ellipse cx="60" cy="92" rx="5" ry="4" fill="#7A1F2B" ${O} stroke-width="2.4"/>`
       : `<path d="M49 89Q60 98 71 89" stroke="${INK}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
-  return `<svg viewBox="0 0 120 120" aria-hidden="true">
+  return `<svg class="inked" viewBox="0 0 120 120" aria-hidden="true">
     ${antlers}<g transform="translate(120 0) scale(-1 1)">${antlers}</g>
     ${lights ? `<path d="M22 12Q30 30 44 26Q52 34 60 30Q68 34 76 26Q90 30 98 12" stroke="#2E8B3E" stroke-width="2" fill="none"/>${bulb(28, 22, '#E5484D', 20)}${bulb(44, 27, '#F2C14E', 0)}${bulb(76, 27, '#4E8FE8', 0)}${bulb(92, 22, '#3FB27F', -20)}` : ''}
     <ellipse cx="28" cy="50" rx="13" ry="7" fill="#B8743E" ${O} stroke-width="2.6" transform="rotate(-25 28 50)"/><ellipse cx="29" cy="50" rx="7" ry="3" fill="#F2B8A0" transform="rotate(-25 29 50)"/>
@@ -120,7 +120,7 @@ export function deerHead({ red = false, lights = false, scarf = false, mood = 's
 
 // An elf's face from the front, waving both hands. Box 120 × 120.
 export function elfHead(cap = '#E5484D') {
-  return `<svg viewBox="0 0 120 120" aria-hidden="true">
+  return `<svg class="inked" viewBox="0 0 120 120" aria-hidden="true">
     <path d="M22 84l-12 -14M98 84l12 -14" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M22 84l-12 -14M98 84l12 -14" stroke="#F9D3BC" stroke-width="6" stroke-linecap="round"/>
     <path d="M30 60L8 50L30 74ZM90 60L112 50L90 74Z" fill="#F9D3BC" ${O} stroke-width="2.6"/>
     <circle cx="60" cy="70" r="32" fill="#F9D3BC" ${O} stroke-width="2.8"/>
@@ -136,7 +136,7 @@ export function elfHead(cap = '#E5484D') {
 
 // Santa's face, for end screens. Box 120 × 120.
 export function santaHead() {
-  return `<svg viewBox="0 0 120 120" aria-hidden="true">
+  return `<svg class="inked" viewBox="0 0 120 120" aria-hidden="true">
     <circle cx="60" cy="62" r="30" fill="#F9D3BC" ${O} stroke-width="2.8"/>
     <path d="M26 62Q22 112 60 112Q98 112 94 62Q86 80 60 80Q34 80 26 62Z" fill="#F4F4F4" ${O} stroke-width="2.8"/>
     <path d="M44 82Q52 76 60 82Q68 76 76 82Q70 88 60 86Q50 88 44 82Z" fill="#FFF" ${O} stroke-width="2.2"/>
@@ -153,7 +153,7 @@ export function santaHead() {
 
 // Night-sky picture for an info card, like the aircraft photo on a flight radar.
 export function cardPicture(art) {
-  return `<svg viewBox="0 0 240 110" aria-hidden="true">
+  return `<svg viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <rect width="240" height="110" fill="#14306A"/><rect y="70" width="240" height="40" fill="#0E2453"/>
     <g fill="#FFFFFF" opacity=".85"><circle cx="20" cy="18" r="1.2"/><circle cx="70" cy="30" r="1"/><circle cx="214" cy="60" r="1.4"/><circle cx="150" cy="10" r="1"/><circle cx="110" cy="22" r="1.2"/></g>
     <circle cx="205" cy="26" r="12" fill="#FFF4C8"/><circle cx="210" cy="22" r="11" fill="#14306A"/>

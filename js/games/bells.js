@@ -2,7 +2,9 @@
 import { finishScreen, shake, rnd } from './ui.js';
 
 const BELLS = [['červená', '#E5484D', 523.3], ['zelená', '#2FA36B', 659.3], ['modrá', '#4E8FE8', 784.0], ['žlutá', '#F2B632', 1046.5]];
-const bell = (c) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 0-6 3-6 7v5l-2 3h16l-2-3v-5c0-4-2-7-6-7z" fill="${c}"/><circle cx="12" cy="20" r="2" fill="#C9A24A"/><path d="M9 3q3-3 6 0" stroke="#FFF" stroke-width="2" fill="none"/></svg>`;
+const bell = (c) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 0-6 3-6 7v5l-2 3h16l-2-3v-5c0-4-2-7-6-7z" fill="${c}"/><circle cx="12" cy="20" r="2" fill="#C9A24A"/><path d="M9 3q3-3 6 0" stroke="#FFF" stroke-width="2" fill="none"/>
+  <circle cx="10" cy="11" r="1.6" fill="#FFF" stroke="#3B2416" stroke-width=".5"/><circle cx="14" cy="11" r="1.6" fill="#FFF" stroke="#3B2416" stroke-width=".5"/><circle cx="10.3" cy="11.3" r=".9" fill="#3B2416"/><circle cx="14.3" cy="11.3" r=".9" fill="#3B2416"/>
+  <path d="M10 14q2 1.8 4 0" stroke="#3B2416" stroke-width=".8" fill="none" stroke-linecap="round"/></svg>`;
 
 let audio;
 function ding(freq) {

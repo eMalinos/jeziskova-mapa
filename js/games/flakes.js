@@ -1,7 +1,8 @@
 // Chytej vločky: tap fifteen slowly falling snowflakes.
 import { finishScreen, rnd } from './ui.js';
 
-const FLAKE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2 2M12 2l2 2M12 22l-2-2M12 22l2-2" stroke="#FFF" stroke-width="2" stroke-linecap="round"/></svg>';
+const ARMS = 'M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2 2M12 2l2 2M12 22l-2-2M12 22l2-2';
+const FLAKE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARMS}" stroke="#3B2416" stroke-width="3.6" stroke-linecap="round"/><path d="${ARMS}" stroke="#FFF" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="#DDEBFF" stroke="#3B2416" stroke-width=".8"/></svg>`;
 const GOAL = 15;
 
 export default {
