@@ -150,7 +150,7 @@ export async function createMap(root, { onSelect }) {
     $('.night-m').setAttribute('d', night);
     if (routeFor !== stops) { routeFor = stops; routePts = pts(track(stops)); }
     $('.route').setAttribute('points', routePts);
-    const trail = pts(track(stops, p.i, p.k));
+    const trail = p.free ? '' : pts(track(stops, p.i, p.k));
     $('.trail').setAttribute('points', trail);
     svg.querySelectorAll('.trail-r').forEach((l) => l.setAttribute('points', trail));
     $('.rainbow').hidden = !rewards.rainbow;

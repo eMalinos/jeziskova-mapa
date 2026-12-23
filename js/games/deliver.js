@@ -10,8 +10,8 @@ const HOUSES = [['Ostrava', 49.8209, 18.2625], ['Olomouc', 49.5938, 17.2509], ['
 const NEAR = 70;
 const LAP_MS = 45000;
 
-const houseSVG = (win) => `<path d="M-22 -2L0 -22L22 -2Z" fill="#C4473F" stroke="#F4F7FF" stroke-width="3" stroke-linejoin="round"/>
-  <rect x="-16" y="-2" width="32" height="24" rx="3" fill="#F2E6D0"/><rect class="win" x="-10" y="4" width="10" height="10" rx="2" fill="${win}"/>
+const houseSVG = (win) => `<path d="M-22 -2L0 -22L22 -2Z" fill="#C4473F" stroke="#3B2416" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="-16" y="-2" width="32" height="24" rx="3" fill="#F2E6D0" stroke="#3B2416" stroke-width="2.4"/><rect class="win" x="-10" y="4" width="10" height="10" rx="2" fill="${win}"/>
   <rect x="4" y="8" width="7" height="14" rx="2" fill="#8A5A3B"/>`;
 
 export default {
@@ -33,7 +33,7 @@ export default {
     el.innerHTML = `<div style="position:absolute;left:12px;right:12px;top:4px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:1">
         <p style="margin:0;font-size:18px;font-weight:700">Ťukni na domeček, když nad ním letí sáně.</p>
         <b class="cnt" style="font-size:24px;color:#FFC94D;white-space:nowrap">0/8</b></div>
-      <svg viewBox="0 150 845 560" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%">
+      <svg class="noink" viewBox="0 150 845 560" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%">
         <path class="kraje" fill="#1C3164" stroke="#3B5BA8" stroke-width="1.5"/>
         <path class="rivers" fill="none" stroke="#4F86E8" stroke-width="2.2" opacity=".8"/>
         <polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#F4F7FF" stroke-opacity=".3" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>

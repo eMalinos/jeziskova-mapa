@@ -1,4 +1,4 @@
-import { plan, where, km, fmtDur, solarTime, pad, HOUR } from './route.js';
+import { plan, where, offNight, km, fmtDur, solarTime, pad, HOUR } from './route.js';
 import { createMap, HELPERS, helperAt } from './map.js';
 import { sleighSVG, helperSVG, cardPicture } from './sleigh.js';
 import { CITIES } from './cities.js';
@@ -13,22 +13,12 @@ const LETTER_PICKUP_MS = 60e3; // an elf collects the letter from behind the win
 const settings = loadSettings();
 const progress = loadProgress();
 let stops = plan(cityOf(settings.home), settings.arrive);
-const isLiveTime = (now) => now > stops[0].t - HOUR && now < stops.at(-1).t + 3 * HOUR;
 const state = {
-  live: isLiveTime(Date.now()),
-  prog: 0,
-  playing: !reduced.matches,
   selected: null, // 'JZK 24' for Santa, or a helper id
   paused: false, // map loop paused while a game is open
   showAll: false,
-  demoPicked: false, // the user chose demo mode by hand: don't switch to live on their behalf
 };
 
-const span = () => [stops[0].t - 0.3 * HOUR, stops.at(-1).t + 0.2 * HOUR];
-function currentTime() {
-  const [a, b] = span();
-  return state.live ? Date.now() : a + state.prog * (b - a);
-}
 const starWord = (n) => (n === 1 ? 'hvězdička' : n >= 2 && n <= 4 ? 'hvězdičky' : 'hvězdiček');
 
 // ---------- toast ----------
@@ -232,28 +222,8 @@ $('settings').addEventListener('close', () => {
   if (/^\d\d:\d\d$/.test(t)) settings.arrive = t;
   saveSettings(settings);
   stops = plan(cityOf(settings.home), settings.arrive);
-  state.live = isLiveTime(Date.now());
-  syncBar();
 });
 
-// ---------- time controls ----------
-function syncBar() {
-  $('liveBtn').setAttribute('aria-pressed', state.live);
-  $('demoBtn').setAttribute('aria-pressed', !state.live);
-  const playing = state.playing && !state.live;
-  $('playIcon').innerHTML = playing ? '<rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/>' : '<path d="M8 5l11 7-11 7z"/>';
-  $('playBtn').setAttribute('aria-label', playing ? 'Zastavit' : 'Pustit');
-}
-const progOf = (t) => { const [a, b] = span(); return Math.min(1, Math.max(0, (t - a) / (b - a))); };
-$('liveBtn').addEventListener('click', () => { state.demoPicked = false; state.live = true; syncBar(); });
-$('demoBtn').addEventListener('click', () => { state.demoPicked = true; state.prog = progOf(currentTime()); state.live = false; syncBar(); });
-$('playBtn').addEventListener('click', () => {
-  if (state.live) { state.prog = progOf(Date.now()); state.live = false; state.playing = true; state.demoPicked = true; }
-  else state.playing = !state.playing;
-  syncBar();
-});
-$('scrub').addEventListener('input', (e) => { state.demoPicked = true; state.live = false; state.prog = e.target.value / 1000; syncBar(); });
-syncBar();
 
 // ---------- info card (Santa or a helper), like a selected flight ----------
 let cardFor = null;
@@ -279,7 +249,7 @@ function checkLetter(now) {
 }
 
 const hm = (ms) => { const d = new Date(ms + HOUR); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
-function fillCard(t, p, city, over) {
+function fillCard(t, p, city, over, practicing) {
   const id = state.selected;
   const santa = id === 'JZK 24';
   const h = santa ? null : HELPERS.find((x) => x.id === id);
@@ -292,7 +262,7 @@ function fillCard(t, p, city, over) {
   let rows, from, fromSub, to, toSub, f;
   if (santa) {
     const L = stops.length - 1, i = Math.min(p.i, L - 1), tEnd = stops.at(-1).t;
-    const speed = t > stops[0].t && t < tEnd ? km(stops[i], stops[i + 1]) / ((stops[i + 1].t - stops[i].t) / HOUR) : 0;
+    const speed = practicing ? p.speed : t > stops[0].t && t < tEnd ? km(stops[i], stops[i + 1]) / ((stops[i + 1].t - stops[i].t) / HOUR) : 0;
     from = 'Severní pól'; fromSub = 'start ' + hm(stops[0].t);
     to = city.name; toSub = 'přílet ' + settings.arrive;
     f = Math.min(1, Math.max(0, (t - stops[0].t) / (tEnd - stops[0].t)));
@@ -321,22 +291,22 @@ function loop(ts) {
   if (state.paused) return;
   requestAnimationFrame(loop);
   if (ts - last < 33) return; // ~30 fps is plenty for a map
-  const dt = last ? ts - last : 0;
   last = ts;
-  if (!state.live && !state.demoPicked && isLiveTime(Date.now())) { state.live = true; syncBar(); }
-  if (!state.live && state.playing) state.prog = state.prog >= 1 ? 0 : Math.min(1, state.prog + dt / 90000);
 
-  const t = currentTime();
+  const t = Date.now();
+  const tEnd0 = stops.at(-1).t;
   const city = cityOf(settings.home);
-  const p = where(stops, t);
-  const tEnd = stops.at(-1).t, left = tEnd - t;
+  const off = offNight(stops, city, t), practicing = !!off;
+  const p = off || where(stops, t);
+  const tEnd = tEnd0, left = off ? off.left : tEnd - t;
   map.render({ t, stops, p, city, left, rewards: flags, selected: state.selected });
   if (!snow.hidden && !reduced.matches) drawSnow(true);
   checkLetter(Date.now());
 
   const L = stops.length - 1;
   let status, over;
-  if (t <= stops[0].t) { status = 'Chystá se na Severním pólu'; over = 'Severní pól'; }
+  if (off) { status = { practice: 'Trénuje let kolem severního pólu', home: 'Letí domů na severní pól', rest: 'Odpočívá a lítá kolem pólu' }[off.phase]; over = off.phase === 'home' ? 'cestou domů' : 'Arktida'; }
+  else if (t <= stops[0].t) { status = 'Chystá se na Severním pólu'; over = 'Severní pól'; }
   else if (t >= tEnd) { status = 'Je u tebe doma!'; over = city.name; }
   else if (p.k < 0.3) { status = 'Právě nad ' + stops[p.i].inn; over = stops[p.i].n; }
   else if (p.k > 0.7) { status = 'Právě nad ' + stops[p.i + 1].inn; over = stops[p.i + 1].n; }
@@ -347,16 +317,15 @@ function loop(ts) {
   setText('status', status);
   setText('km', Math.round(km(p, city)).toLocaleString('cs-CZ'));
   $('pct').style.width = (f * 100).toFixed(1) + '%';
-  setText('eta', t < stops[0].t
-    ? `startuje za ${fmtDur(stops[0].t - t)} · přiletí v ${settings.arrive}`
+  const days = Math.ceil((stops[0].t - t) / (24 * HOUR));
+  setText('eta', practicing && t > tEnd ? 'dárky jsou rozdané, zase za rok!' : t < stops[0].t
+    ? (days > 1 ? `startuje za ${days} ${days <= 4 ? 'dny' : 'dní'} · přiletí v ${settings.arrive}` : `startuje za ${fmtDur(stops[0].t - t)} · přiletí v ${settings.arrive}`)
     : `přiletí v ${settings.arrive} · ${left > 0 ? 'za ' + fmtDur(left) : 'už je tady!'}`);
   setText('local', solarTime(t, p.lon));
   setText('next', t >= tEnd ? 'Tvůj dům' : stops[Math.min(L, p.i + 1)].n);
   setText('gifts', (Math.round(f * 2.1e9) + progress.gifts).toLocaleString('cs-CZ') + (progress.gifts ? ` (od tebe ${progress.gifts})` : ''));
-  setText('clock', `${cet.getUTCDate()}. 12. ${pad(cet.getUTCHours())}:${pad(cet.getUTCMinutes())}`);
-  const sv = Math.round(progOf(t) * 1000);
-  if (document.activeElement !== $('scrub') && +$('scrub').value !== sv) $('scrub').value = sv;
-  if (state.selected) fillCard(t, p, city, over);
+  setText('clock', `${cet.getUTCDate()}. ${cet.getUTCMonth() + 1}. ${pad(cet.getUTCHours())}:${pad(cet.getUTCMinutes())}`);
+  if (state.selected) fillCard(t, p, city, over, practicing);
 }
 
 createMap($('map'), { onSelect: select }).then((m) => {
@@ -365,4 +334,3 @@ createMap($('map'), { onSelect: select }).then((m) => {
   requestAnimationFrame(loop);
 }).catch((e) => { $('load').textContent = e.message + '. Zkus stránku načíst znovu.'; });
 
-reduced.addEventListener('change', () => { if (reduced.matches) { state.playing = false; syncBar(); } });

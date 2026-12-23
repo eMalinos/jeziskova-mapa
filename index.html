@@ -31,8 +31,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @keyframes nose{50%{opacity:.15}}
 @keyframes trot{50%{transform:translateX(1.5px)}}
 .tw{animation:nose 1.2s ease-in-out infinite}
+#gBody svg svg,#gBody .noink svg{filter:none}
+.pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}}
 /* Sticker-style outline so plain shapes match the outlined cartoon characters. */
-.ink,.corner svg,.decor svg,.deck svg,.tile>svg{filter:drop-shadow(1.4px 0 0 #3B2416) drop-shadow(-1.4px 0 0 #3B2416) drop-shadow(0 1.4px 0 #3B2416) drop-shadow(0 -1.4px 0 #3B2416)}
+.ink,.corner svg,.decor svg,.tile>svg,#gBody svg:not(.noink){filter:drop-shadow(1.4px 0 0 #3B2416) drop-shadow(-1.4px 0 0 #3B2416) drop-shadow(0 1.4px 0 #3B2416) drop-shadow(0 -1.4px 0 #3B2416)}
 .stop{padding:2px 10px;border-radius:999px;background:var(--glass);font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none}
 .stop.done{background:var(--gold);color:var(--ink)}
 .home-pin{display:flex;flex-direction:column;align-items:center;pointer-events:none}
@@ -70,13 +73,9 @@ header{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-t
 .fact b{font-size:18px;font-weight:800}
 
 #bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;border-radius:28px;background:var(--glass)}
-.seg{display:flex;padding:3px;border-radius:999px;background:rgba(244,247,255,.12);flex:none}
-.seg button{padding:6px 12px;border-radius:999px;font-weight:800;font-size:15px}
-.seg button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
-.play{width:44px;height:44px;border-radius:50%;background:var(--gold);display:grid;place-items:center;flex:none}
-#scrub{flex:1 1 100%;order:9;accent-color:var(--gold);height:28px}
+.onair{display:flex;align-items:center;gap:8px;padding:0 6px;font-weight:800}
 .games-btn{margin-left:auto}
-#clock{display:none;font-weight:700;white-space:nowrap}
+#clock{font-weight:700;white-space:nowrap}
 .games-btn{display:flex;align-items:center;gap:6px;height:48px;padding:0 18px 0 12px;border-radius:999px;background:var(--red);color:var(--paper);font-weight:800;font-size:18px;flex:none}
 
 #info{position:fixed;left:12px;right:12px;bottom:calc(124px + env(safe-area-inset-bottom));max-height:calc(100% - 210px);overflow:auto;background:var(--paper);color:var(--ink);border-radius:28px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
@@ -156,15 +155,12 @@ dialog .gbtn{width:100%;margin-top:18px}
   .big b{font-size:56px}
   .facts{display:grid;grid-template-columns:1fr}
   .fact{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-  #bar{right:auto;left:16px;bottom:16px;width:min(760px,calc(100% - 400px));flex-wrap:nowrap;border-radius:999px}
-  #scrub{flex:1;order:0}
-  .games-btn{margin-left:0}
-  #clock{display:block}
+  #bar{right:auto;left:16px;bottom:16px;gap:16px;flex-wrap:nowrap;border-radius:999px}
   #info{left:16px;right:auto;top:84px;bottom:auto;width:360px;max-height:calc(100% - 180px)}
   .sheet{align-items:center}
 }
 @media (prefers-reduced-motion:reduce){
-  .nose-glow,.legs,.live,.aurora,.trail-r,.shake{animation:none}
+  .nose-glow,.legs,.live,.aurora,.trail-r,.shake,.pop{animation:none}
 }
 </style>
 </head>
@@ -212,9 +208,7 @@ dialog .gbtn{width:100%;margin-top:18px}
 </section>
 
 <nav id="bar" aria-label="Čas">
-  <div class="seg"><button id="liveBtn" aria-pressed="false">Živě</button><button id="demoBtn" aria-pressed="true">Přetoč čas</button></div>
-  <button class="play" id="playBtn" aria-label="Pustit"><svg width="20" height="20" viewBox="0 0 24 24" fill="#1A1440" aria-hidden="true" id="playIcon"><path d="M8 5l11 7-11 7z"/></svg></button>
-  <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Čas cesty">
+  <span class="onair"><i class="live"></i>Živě</span>
   <span id="clock"></span>
   <button class="games-btn" id="gamesBtn"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2" fill="#FFC94D"/><rect x="2" y="6" width="20" height="5" rx="2" fill="#FFD978"/><rect x="11" y="6" width="2.5" height="15" fill="#1A1440"/></svg>Hry</button>
 </nav>

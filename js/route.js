@@ -75,7 +75,38 @@ export function legHeading(a, b, k) {
   return Math.atan2(bx - ax, ay - by) * 180 / Math.PI;
 }
 const lonLat = (p) => [p.lon, p.lat];
+// Off the night itself Santa never stands still. Before the start he flies practice laps around the North Pole
+// (westward, one per hour) that bring him to the pole exactly at the start. An hour after landing he flies home
+// to the pole, and then keeps doing laps. Returns null during the night itself, when where() applies.
+const LAP = 60 * 60e3, EASE = 10 * 60e3, R = Math.PI / 180;
+function lap(t, anchor, lon0) {
+  const u = t - anchor;
+  const base = 74 + 5 * Math.sin(u / LAP * 6 * Math.PI);
+  const lat = Math.abs(u) < EASE ? 86 + (base - 86) * Math.abs(u) / EASE : base; // ease to/from the pole
+  return { lat, lon: ((lon0 - u / LAP * 360) % 360 - 360) % 360 };
+}
+function moving(at, t) {
+  const p = at(t), q = at(t + 30e3);
+  let dlon = q.lon - p.lon;
+  if (dlon > 180) dlon -= 360;
+  if (dlon < -180) dlon += 360;
+  const hd = Math.atan2(dlon * Math.cos(p.lat * R), q.lat - p.lat) / R;
+  return { ...p, i: 0, k: 0, free: true, hd, speed: km(p, q) * 120 };
+}
+export function offNight(stops, home, t) {
+  const t0 = stops[0].t, back0 = stops.at(-1).t + HOUR, back1 = back0 + HOUR;
+  const pole = { lat: 86, lon: home.lon };
+  if (t < t0) return { ...moving((u) => lap(u, t0, 0), t), left: 3 * HOUR, phase: 'practice' };
+  if (t <= back0) return null;
+  if (t < back1) {
+    const f = (t - back0) / HOUR;
+    return { ...moving((u) => gc(home, pole, Math.min(1, (u - back0) / HOUR)), t), left: 3 * HOUR * f, phase: 'home' };
+  }
+  return { ...moving((u) => lap(u, back1, home.lon), t), left: 3 * HOUR, phase: 'rest' };
+}
+
 export function heading(stops, p) {
+  if (p.free) return p.hd;
   const i = Math.min(p.i, stops.length - 2);
   return legHeading(stops[i], stops[i + 1], p.i >= stops.length - 1 ? 1 : p.k);
 }

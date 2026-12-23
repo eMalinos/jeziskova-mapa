@@ -118,6 +118,39 @@ export function deerHead({ red = false, lights = false, scarf = false, mood = 's
   </svg>`;
 }
 
+// An elf's face from the front, waving both hands. Box 120 × 120.
+export function elfHead(cap = '#E5484D') {
+  return `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <path d="M22 84l-12 -14M98 84l12 -14" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M22 84l-12 -14M98 84l12 -14" stroke="#F9D3BC" stroke-width="6" stroke-linecap="round"/>
+    <path d="M30 60L8 50L30 74ZM90 60L112 50L90 74Z" fill="#F9D3BC" ${O} stroke-width="2.6"/>
+    <circle cx="60" cy="70" r="32" fill="#F9D3BC" ${O} stroke-width="2.8"/>
+    <path d="M28 52Q40 -6 100 8Q74 20 92 52Z" fill="${cap}" ${O} stroke-width="2.6"/><circle cx="101" cy="8" r="7" fill="#FFF" ${O} stroke-width="2.2"/>
+    <path d="M27 52Q60 42 93 52" stroke="${INK}" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M27 52Q60 42 93 52" stroke="#FFF" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <ellipse cx="48" cy="70" rx="6.5" ry="8" fill="#FFF" ${O} stroke-width="2.2"/><ellipse cx="72" cy="70" rx="6.5" ry="8" fill="#FFF" ${O} stroke-width="2.2"/>
+    <circle cx="49.5" cy="71.5" r="4" fill="${INK}"/><circle cx="70.5" cy="71.5" r="4" fill="${INK}"/><circle cx="51" cy="69.5" r="1.4" fill="#FFF"/><circle cx="72" cy="69.5" r="1.4" fill="#FFF"/>
+    <circle cx="38" cy="84" r="5" fill="#F27C6C" opacity=".5"/><circle cx="82" cy="84" r="5" fill="#F27C6C" opacity=".5"/>
+    <ellipse cx="60" cy="81" rx="4" ry="3" fill="#F2A08A" ${O} stroke-width="1.8"/>
+    <path d="M50 89Q60 99 70 89Z" fill="#7A1F2B" ${O} stroke-width="2.2"/>
+  </svg>`;
+}
+
+// Santa's face, for end screens. Box 120 × 120.
+export function santaHead() {
+  return `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="62" r="30" fill="#F9D3BC" ${O} stroke-width="2.8"/>
+    <path d="M26 62Q22 112 60 112Q98 112 94 62Q86 80 60 80Q34 80 26 62Z" fill="#F4F4F4" ${O} stroke-width="2.8"/>
+    <path d="M44 82Q52 76 60 82Q68 76 76 82Q70 88 60 86Q50 88 44 82Z" fill="#FFF" ${O} stroke-width="2.2"/>
+    <path d="M52 92Q60 99 68 92" stroke="${INK}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <circle cx="60" cy="72" r="6" fill="#F08080" ${O} stroke-width="2.2"/>
+    <circle cx="48" cy="62" r="3.6" fill="${INK}"/><circle cx="72" cy="62" r="3.6" fill="${INK}"/><circle cx="49.2" cy="60.8" r="1.2" fill="#FFF"/><circle cx="73.2" cy="60.8" r="1.2" fill="#FFF"/>
+    <circle cx="40" cy="72" r="5" fill="#F27C6C" opacity=".5"/><circle cx="80" cy="72" r="5" fill="#F27C6C" opacity=".5"/>
+    <path d="M42 54q6 -4 12 -1M66 53q6 -3 12 1" stroke="#FFF" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M28 44Q36 4 82 12L108 40L98 48Q92 30 80 28Z" fill="#E5484D" ${O} stroke-width="2.6"/>
+    <circle cx="104" cy="46" r="8" fill="#FFF" ${O} stroke-width="2.4"/>
+    <path d="M28 46Q60 34 92 46" stroke="${INK}" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M28 46Q60 34 92 46" stroke="#FFF" stroke-width="12" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
 // Night-sky picture for an info card, like the aircraft photo on a flight radar.
 export function cardPicture(art) {
   return `<svg viewBox="0 0 240 110" aria-hidden="true">

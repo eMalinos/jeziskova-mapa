@@ -1,10 +1,8 @@
 // Koulovačka: elves pop up behind snow walls; tap one to hit it with a snowball. Ten hits wins.
 import { finishScreen, rnd } from './ui.js';
+import { elfHead } from '../sleigh.js';
 
-const ELF = (cap) => `<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M20 40L40 4L60 40Z" fill="${cap}"/><circle cx="40" cy="4" r="5" fill="#FFF"/>
-  <circle cx="40" cy="50" r="20" fill="#F6D6B8"/><path d="M18 44l-8 -8M62 44l8 -8" stroke="#F6D6B8" stroke-width="6" stroke-linecap="round"/>
-  <rect x="18" y="36" width="44" height="8" rx="4" fill="#FFF"/><circle cx="33" cy="52" r="3" fill="#1A1440"/><circle cx="47" cy="52" r="3" fill="#1A1440"/>
-  <path d="M33 61q7 6 14 0" stroke="#C4473F" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+const ELF = (cap) => elfHead(cap);
 const WALL = '<svg viewBox="0 0 120 50" aria-hidden="true" style="display:block;width:100%"><path d="M0 50V20Q10 4 26 14Q40 0 60 12Q78 0 94 14Q110 6 120 20V50Z" fill="#E8F1FF"/><path d="M10 34q14-6 28 0M70 30q14-6 28 0" stroke="#C7D7F0" stroke-width="3" fill="none"/></svg>';
 const CAPS = ['#E5484D', '#2E9E5B', '#4E8FE8', '#8E5BD9', '#F2B632'];
 const GOAL = 10;

@@ -1,4 +1,5 @@
 // Small shared pieces for the mini games.
+import { santaHead } from '../sleigh.js';
 
 export const rnd = (n) => Math.floor(Math.random() * n);
 export const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -10,7 +11,7 @@ export const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l
 
 // End screen: a star, a headline and one button that hands the result back to the map.
 export function finishScreen(el, title, text, onDone) {
-  el.innerHTML = `<div class="gwrap"><div style="width:120px">${STAR}</div><p class="gbig"></p><p style="margin:0;font-size:20px;max-width:30ch"></p><button class="gbtn">Hotovo</button></div>`;
+  el.innerHTML = `<div class="gwrap"><div style="position:relative;width:150px"><div style="width:150px">${santaHead()}</div><div class="pop" style="position:absolute;right:-30px;top:-14px;width:64px">${STAR}</div></div><p class="gbig"></p><p style="margin:0;font-size:20px;max-width:30ch"></p><button class="gbtn">Hotovo</button></div>`;
   el.querySelector('.gbig').textContent = title;
   el.querySelector('p+p').textContent = text;
   const b = el.querySelector('button');

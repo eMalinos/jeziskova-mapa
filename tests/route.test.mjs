@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { plan, where, heading, km, gc, track, solarTime, HOUR } from '../js/route.js';
+import { plan, where, heading, offNight, km, gc, track, solarTime, HOUR } from '../js/route.js';
 
 const praha = { lat: 50.0755, lon: 14.4378 };
 const st = plan(praha, '19:30', 2026);
@@ -35,5 +35,18 @@ const hd = heading(st, { i: 4, k: 0.5 });
 assert.ok(hd < 0 && hd > -180, `heading ${hd}`);
 // Prague–Brno is ~185 km.
 assert.ok(Math.abs(km(praha, { lat: 49.1951, lon: 16.6068 }) - 185) < 5);
+
+// Off the night: always moving, never jumping, from practice laps into the route and back home to the pole.
+const t0 = st[0].t, tE = st.at(-1).t;
+assert.equal(offNight(st, praha, t0 + HOUR), null);
+const atStart = offNight(st, praha, t0 - 1);
+assert.ok(atStart.lat > 85.9 && km(atStart, st[0]) < 50, 'laps end at the pole at the start');
+assert.ok(km(offNight(st, praha, tE + HOUR + 1), praha) < 50, 'flight home starts at home');
+for (let t = t0 - 3 * HOUR; t < tE + 5 * HOUR; t += 60e3) {
+  if (t >= t0 && t <= tE + HOUR) continue;
+  const a = offNight(st, praha, t), b = offNight(st, praha, t + 60e3);
+  assert.ok(a.lat > 48 && a.lat <= 86.01, `off-night lat ${a.lat}`);
+  if (b) assert.ok(km(a, b) < 500, `off-night step ${km(a, b)} at ${t}`);
+}
 
 console.log('route ok');
