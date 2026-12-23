@@ -1,5 +1,6 @@
 // Small shared pieces for the mini games.
 import { santaHead } from '../sleigh.js';
+import { heroText } from '../store.js';
 
 // Difficulty grows with the stars collected: 1 (start), 2 from 15 stars, 3 from 40.
 export const LEVEL_AT = [0, 15, 40];
@@ -18,8 +19,9 @@ export const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l
 // End screen: a star, a headline and one button that hands the result back to the map.
 export function finishScreen(el, title, text, onDone) {
   // The game is won: "how to play" would only restart it and throw the win away.
+  // Only for the game on screen: a late timer of a closed game draws into its detached old body.
   const help = document.getElementById('guideBtn');
-  if (help) help.hidden = true;
+  if (help && el.isConnected) help.hidden = true;
   el.innerHTML = `<div class="gwrap"><div style="position:relative;width:150px"><div style="width:150px">${santaHead()}</div><div class="pop" style="position:absolute;right:-30px;top:-14px;width:64px">${STAR}</div></div><p class="gbig"></p><p style="margin:0;font-size:20px;max-width:30ch"></p><button class="gbtn">Hotovo</button></div>`;
   el.querySelector('.gbig').textContent = title;
   el.querySelector('p+p').textContent = text;
@@ -37,7 +39,7 @@ export function say(text) {
   const voice = czechVoice();
   if (!voice) return false;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
+  const u = new SpeechSynthesisUtterance(heroText(text));
   u.voice = voice; u.lang = voice.lang; u.rate = 0.95;
   speechSynthesis.speak(u);
   return true;

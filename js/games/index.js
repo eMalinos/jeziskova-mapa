@@ -10,6 +10,13 @@ import memory from './memory.js';
 import flakes from './flakes.js';
 import bells from './bells.js';
 import build from './build.js';
+import race from './race.js';
+import chimney from './chimney.js';
+import decorate from './decorate.js';
+import whereis from './whereis.js';
+import gingerbread from './gingerbread.js';
+import workshop from './workshop.js';
+import echo from './echo.js';
 
 // How each game is played, shown (and read aloud) before it starts. drag: the game is played by dragging.
 // hard: extra lines from level 2 on; levels: the game gets harder with more stars.
@@ -24,10 +31,17 @@ const GUIDE = {
   count: { levels: true, hard: ['Dárků je víc, počítej pomalu.'], how: ['Ťukni na každý dárek. Budu počítat s tebou.', 'Pak dole vyber správné číslo.', 'Hrajeme pět kol.'] },
   bells: { levels: true, hard: ['Melodie je delší a hraje rychleji.'], how: ['Poslouchej a dívej se, které rolničky zazvoní.', 'Pak na ně ťukni ve stejném pořadí.', 'Melodie se pokaždé o jeden tón prodlouží.'] },
   build: { how: ['Ťukni na koule a postav z nich sněhuláka.', 'Velká koule patří dolů a hlava nahoru, jinak spadne.', 'Pak mu dej nos, klobouk a co se ti líbí.'] },
+  race: { levels: true, hard: ['Rudolf teď běží rychleji.'], how: ['Rudolf běží sněhem.', 'Ťukni kamkoli a Rudolf vyskočí. Přeskoč závěje.', 'Sbírej zvonečky, i ty vysoko ve vzduchu.'] },
+  chimney: { levels: true, hard: ['Sáně letí rychleji a komíny jsou užší.'], how: ['Sáně létají nad střechami sem a tam.', 'Nad jedním komínem svítí hvězda.', 'Ťukni, až budou sáně nad ní, a dárek spadne do komína.'] },
+  decorate: { levels: true, hard: ['Ozdob je víc a barev taky.'], how: ['Vlevo je malý stromeček jako vzor.', 'Ťukni na barvu ozdoby dole.', 'Pak ťukni na stejné místo na velkém stromečku.'] },
+  whereis: { levels: true, hard: ['Zemí je víc, některé jsou daleko.'], how: ['Na mapě letí sáně nad nějakou zemí.', 'Podívej se na vlajky dole.', 'Ťukni na vlajku té země. Každou ti řeknu nahlas.'] },
+  gingerbread: { levels: true, hard: ['Vykrajovátek je víc.'], how: ['Na plechu je tvar perníčku.', 'Najdi vykrajovátko se stejným tvarem a ťukni na něj.', 'Upeč pět perníčků!'] },
+  workshop: { levels: true, hard: ['Pás jede rychleji.'], how: ['Po pásu jedou hračky.', 'Ťukni na krabici se stejnou hračkou, jako je ta první na pásu.', 'Roztřiď deset hraček, než spadnou.'] },
+  echo: { levels: true, hard: ['Sobi houkají déle a rychleji.'], how: ['Poslouchej a dívej se, kteří sobi zahoukají.', 'Pak na ně ťukni ve stejném pořadí.', 'Pokaždé přibude jedno zahoukání.'] },
   letter: { how: ['Vyber až tři obrázky toho, co si přeješ.', 'Pak dej dopis za okno.', 'Skřítek Pepík si ho v noci vyzvedne.'] },
   sleep: { how: ['Až půjdeš spát, ťukni na Dobrou noc.', 'Ježíšek chodí jen k dětem, které spinkají.'] },
 };
 
-export const GAMES = [deliver, snowball, feed, rudolf, memory, wrap, flakes, count, bells, build, letter, sleep];
+export const GAMES = [deliver, snowball, feed, rudolf, memory, wrap, flakes, count, bells, build, race, chimney, decorate, whereis, gingerbread, workshop, echo, letter, sleep];
 
 for (const g of GAMES) Object.assign(g, GUIDE[g.id]);

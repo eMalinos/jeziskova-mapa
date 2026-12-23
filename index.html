@@ -184,6 +184,14 @@ dialog::backdrop{background:rgba(6,20,48,.75)}
 dialog h2{margin:0;font-size:28px}
 dialog label{display:flex;flex-direction:column;gap:6px;font-weight:700;margin-top:14px}
 dialog select,dialog input{height:52px;padding:0 14px;border:2px solid #C9D0E6;border-radius:16px;background:#FFF;color:var(--ink);font-size:18px}
+dialog .hero{display:flex;gap:12px;border:0;padding:0;margin:14px 0 0}
+dialog .hero legend{font-weight:700;margin-bottom:6px;padding:0}
+dialog .hero label{flex:1;margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;border-radius:18px;border:3px solid #DDE3F5;cursor:pointer}
+dialog .hero label:has(input:checked){border-color:var(--gold);background:#FFF6DC}
+dialog .hero input{position:absolute;opacity:0;pointer-events:none}
+dialog .hero label:has(input:focus-visible){outline:3px solid #4E8FE8}
+dialog .hero span{width:84px;height:84px}
+dialog .hero span svg{width:100%;height:100%}
 dialog .gbtn{width:100%;margin-top:18px}
 #toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);padding:10px 20px;border-radius:999px;background:var(--gold);color:var(--ink);font-weight:800;font-size:18px;box-shadow:0 8px 30px rgba(0,0,0,.4);text-align:center;max-width:calc(100% - 24px)}
 .load{position:fixed;inset:0;display:grid;place-items:center;font-size:22px;font-weight:700}
@@ -225,7 +233,7 @@ dialog .gbtn{width:100%;margin-top:18px}
   <button class="stars" id="starsBtn" aria-label="Hvězdičky a odměny na mapě"><svg width="22" height="22" viewBox="0 0 24 24" fill="#FFC94D" aria-hidden="true"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z"/></svg><span id="starCount">0</span></button>
   <button class="stars" id="cardsBtn" aria-label="Sběratelské kartičky"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="12" height="16" rx="2" fill="#4E8FE8" stroke="#F4F7FF" stroke-width="1.4" transform="rotate(-10 9 13)"/><rect x="9" y="3" width="12" height="16" rx="2" fill="#E5484D" stroke="#F4F7FF" stroke-width="1.4"/><path d="M15 7l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z" fill="#FFC94D"/></svg><span id="cardCount">0</span></button>
   <button class="stars" id="cornerBtn" aria-label="Můj kout: stromeček a sněhulák"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L18 11H15L20 19H4L9 11H6Z" fill="#2FA36B" stroke="#F4F7FF" stroke-width="1.4" stroke-linejoin="round"/><rect x="10.5" y="19" width="3" height="3" fill="#C98B4E"/></svg></button>
-  <button class="round" id="setBtn" aria-label="Nastavení pro rodiče"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F7FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+  <button class="round" id="setBtn" aria-label="Nastavení pro rodiče"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F7FF" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 2h3.4l.5 2.6 1.8.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.8 2.6.5v3.4l-2.6.5-.8 1.8 1.5 2.2-2.4 2.4-2.2-1.5-1.8.8-.5 2.6h-3.4l-.5-2.6-1.8-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.8L2 13.7v-3.4l2.6-.5.8-1.8-1.5-2.2 2.4-2.4 2.2 1.5 1.8-.8z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
 </header>
 
 <div id="side">
@@ -309,9 +317,14 @@ dialog .gbtn{width:100%;margin-top:18px}
 <dialog id="settings">
   <form method="dialog">
     <h2>Pro rodiče</h2>
+    <p id="setFirst" hidden style="margin:4px 0 0;font-weight:800;color:#C4473F">Vítejte! Než začnete, vyberte prosím, kdo nosí dárky, vaše město a čas příletu.</p>
     <p style="margin:4px 0 0;color:#4A4F7A">Kam Ježíšek nakonec doletí a kdy u vás bude (24. 12.). Uloží se jen v tomto zařízení.</p>
-    <label>Vaše město<select id="city"></select></label>
-    <label>Kdy přiletí<input type="time" id="arrive"></label>
+    <fieldset class="hero"><legend>Kdo nosí dárky</legend>
+      <label><input type="radio" name="hero" value="baby" required><span id="heroBaby"></span><b data-keep>Ježíšek</b></label>
+      <label><input type="radio" name="hero" value="santa"><span id="heroSanta"></span><b>Santa</b></label>
+    </fieldset>
+    <label>Vaše město<select id="city" required><option value="" disabled>Vyberte město</option></select></label>
+    <label>Kdy přiletí<input type="time" id="arrive" required></label>
     <button class="gbtn" value="ok">Hotovo</button>
   </form>
 </dialog>

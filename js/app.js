@@ -1,8 +1,8 @@
 import { plan, where, offNight, km, fmtDur, solarTime, pad, HOUR } from './route.js';
 import { createMap, HELPERS, helperAt } from './map.js';
-import { sleighSVG, helperSVG, cardPicture } from './sleigh.js';
+import { sleighSVG, helperSVG, cardPicture, babyFace, santaFace } from './sleigh.js';
 import { CITIES } from './cities.js';
-import { REWARDS, loadSettings, saveSettings, loadProgress, saveProgress, cityOf, unlocked, isOn } from './store.js';
+import { REWARDS, loadSettings, saveSettings, loadProgress, saveProgress, cityOf, unlocked, isOn, HERO, heroText } from './store.js';
 import { syncSpots, respawn, spotInfo } from './spots.js';
 import { GAMES } from './games/index.js';
 import { guideScreen, hush, levelOf } from './games/ui.js';
@@ -298,20 +298,48 @@ $('pMore').addEventListener('click', () => {
 // ---------- settings ----------
 const citySel = $('city');
 for (const c of [...CITIES].sort((a, b) => a.name.localeCompare(b.name, 'cs'))) citySel.add(new Option(c.name, c.name));
-$('setBtn').addEventListener('click', () => {
-  citySel.value = settings.home;
-  $('arrive').value = settings.arrive;
+$('heroBaby').innerHTML = babyFace();
+$('heroSanta').innerHTML = santaFace();
+const heroInputs = [...document.querySelectorAll('input[name=hero]')];
+// First visit: nothing is filled in and the dialog cannot be dismissed until it is.
+function openSettings() {
+  const first = !settings.configured;
+  $('setFirst').hidden = !first;
+  citySel.value = first ? '' : settings.home;
+  $('arrive').value = first ? '' : settings.arrive;
+  heroInputs.forEach((r) => { r.checked = !first && r.value === settings.hero; });
   $('settings').returnValue = '';
   $('settings').showModal();
-});
+}
+$('setBtn').addEventListener('click', openSettings);
+$('settings').addEventListener('cancel', (e) => { if (!settings.configured) e.preventDefault(); }); // Escape on first visit
 $('settings').addEventListener('close', () => {
-  if ($('settings').returnValue !== 'ok') return; // Escape cancels
+  if ($('settings').returnValue !== 'ok') { if (!settings.configured) openSettings(); return; } // Escape cancels a change
   const t = $('arrive').value;
   settings.home = citySel.value;
   if (/^\d\d:\d\d$/.test(t)) settings.arrive = t;
+  settings.hero = heroInputs.find((r) => r.checked)?.value || settings.hero;
+  settings.configured = true;
   saveSettings(settings);
+  // Pictures and texts are made for one present-bringer when the page loads: switching needs a fresh start.
+  if (settings.hero !== HERO) { location.reload(); return; }
   stops = plan(cityOf(settings.home), settings.arrive);
 });
+if (!settings.configured) openSettings();
+
+// With Santa chosen, swap the name in every text the page shows, also texts written later.
+if (HERO === 'santa') {
+  document.title = heroText(document.title);
+  const fix = (n) => {
+    if (n.nodeType === 3) { if (n.parentElement?.hasAttribute('data-keep')) return; const t = heroText(n.data); if (t !== n.data) n.data = t; return; }
+    if (n.nodeType !== 1 || n.hasAttribute('data-keep')) return; // the hero picker names both choices as they are
+    for (const a of ['aria-label', 'title']) { const v = n.getAttribute(a); if (v && heroText(v) !== v) n.setAttribute(a, heroText(v)); }
+    n.childNodes.forEach(fix);
+  };
+  fix(document.body);
+  new MutationObserver((list) => list.forEach((m) => (m.type === 'childList' ? m.addedNodes.forEach(fix) : fix(m.target))))
+    .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'title'] });
+}
 
 
 // ---------- info card (Santa or a helper), like a selected flight ----------

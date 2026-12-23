@@ -1,6 +1,8 @@
 // Cartoon art: chunky shapes, dark outlines, big friendly faces.
 // Side-view sleighs face right; the map flips them for westward flight and tilts them (see sideTransform).
 
+import { HERO } from './store.js';
+
 const INK = '#3B2416';
 const O = `stroke="${INK}" stroke-linejoin="round"`; // outline for filled shapes; width set per use
 
@@ -61,6 +63,19 @@ const SANTA_RIDER = `<path d="M8 22Q6 2 20 2Q34 2 32 22Z" fill="#8A5A3B" ${O} st
   <circle cx="56" cy="-9" r="3" fill="#FFF" ${O} stroke-width="1"/>
   <path d="M33 -7.5Q43 -11 53 -8" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M33 -7.5Q43 -11 53 -8" stroke="#FFF" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
 
+// Ježíšek: a little baby in a white gown with golden curls and a halo, in the same pose as Santa.
+const BABY_RIDER = `<path d="M8 22Q6 2 20 2Q34 2 32 22Z" fill="#8A5A3B" ${O} stroke-width="1.2"/><path d="M14 4Q20 8 26 4" stroke="#F2C14E" stroke-width="2" fill="none"/>
+  <rect x="12" y="-6" width="9" height="9" rx="1.5" fill="#3FB27F" ${O} stroke-width="1" transform="rotate(-10 16 -2)"/><rect x="20" y="-4" width="8" height="8" rx="1.5" fill="#4E8FE8" ${O} stroke-width="1"/>
+  <path d="M33 26Q32 10 43 10Q54 10 53 26Z" fill="#FFFFFF" ${O} stroke-width="1.2"/>
+  <path d="M47 16L59 22" stroke="${INK}" stroke-width="5.6" stroke-linecap="round"/><path d="M47 16L59 22" stroke="#FFF" stroke-width="3.8" stroke-linecap="round"/>
+  <circle cx="59.5" cy="22.5" r="2.6" fill="#F9D3BC" ${O} stroke-width=".9"/>
+  <ellipse cx="43" cy="-17.5" rx="8" ry="2.4" fill="none" stroke="${INK}" stroke-width="3"/><ellipse cx="43" cy="-17.5" rx="8" ry="2.4" fill="none" stroke="#FFD54A" stroke-width="1.6"/>
+  <circle cx="43" cy="-3" r="10" fill="#F9D3BC" ${O} stroke-width="1.2"/>
+  <circle cx="37" cy="-11" r="4" fill="#F6C94C" ${O} stroke-width="1"/><circle cx="43" cy="-13" r="4.4" fill="#F6C94C" ${O} stroke-width="1"/><circle cx="49" cy="-11" r="4" fill="#F6C94C" ${O} stroke-width="1"/>
+  <circle cx="45.5" cy="-3" r="2.1" fill="#FFF" ${O} stroke-width=".6"/><circle cx="46" cy="-2.8" r="1.3" fill="${INK}"/>
+  <circle cx="50.5" cy="-3" r="2.1" fill="#FFF" ${O} stroke-width=".6"/><circle cx="51" cy="-2.8" r="1.3" fill="${INK}"/>
+  <circle cx="41" cy="1" r="1.9" fill="#F4A0A0" opacity=".7"/><path d="M46 3q2.2 1.6 4.4 0" stroke="${INK}" stroke-width=".9" fill="none" stroke-linecap="round"/>`;
+
 const ELF_RIDER = (suit, cap) => `<path d="M10 22Q8 8 20 8Q32 8 30 22Z" fill="#8A5A3B" ${O} stroke-width="1.1"/><rect x="15" y="0" width="8" height="8" rx="1.4" fill="#FFC94D" ${O} stroke-width="1"/>
   <path d="M32 26Q31 12 42 12Q52 12 52 26Z" fill="${suit}" ${O} stroke-width="1.1"/>
   <path d="M46 19L59 23" stroke="${INK}" stroke-width="5.4" stroke-linecap="round"/><path d="M46 19L59 23" stroke="${suit}" stroke-width="3.6" stroke-linecap="round"/>
@@ -79,7 +94,7 @@ const reins = (from, to) => to.map(([x, y]) => `<path d="M60 22Q${(60 + x) / 2} 
 export function sleighSVG() {
   const far = [96, 132].map((x) => deer(x, 26, 0.92, false, true)).join('');
   const near = [90, 126].map((x) => deer(x, 34, 1, false, false)).join('');
-  return `<svg class="inked" viewBox="-2 -22 196 82" aria-hidden="true">${reins(60, [[101, 21], [95, 29]])}${far}${sled('#D7323A', '#F2C14E', SANTA_RIDER)}${near}${deer(164, 30, 1, true, false)}
+  return `<svg class="inked" viewBox="-2 -22 196 82" aria-hidden="true">${reins(60, [[101, 21], [95, 29]])}${far}${sled('#D7323A', '#F2C14E', HERO === 'santa' ? SANTA_RIDER : BABY_RIDER)}${near}${deer(164, 30, 1, true, false)}
     <path d="M110 27H170M104 31H164" stroke="#6B4226" stroke-width=".9" opacity=".8"/></svg>`;
 }
 
@@ -87,6 +102,9 @@ export function sleighSVG() {
 export function helperSVG(color, cap = '#E5484D') {
   return `<svg class="inked" viewBox="-2 -22 116 82" aria-hidden="true">${reins(60, [[95, 21], [89, 29]])}${deer(90, 26, 0.92, false, true)}${sled(color, '#F4F7FF', ELF_RIDER(color, cap))}${deer(84, 34, 1, false, false)}</svg>`;
 }
+
+// One whole reindeer from the side (facing right), for games. Rudolf when red.
+export const reindeerSVG = ({ red = false } = {}) => `<svg class="inked" viewBox="-18 -32 47 49" aria-hidden="true">${deer(0, 0, 1, red, false)}</svg>`;
 
 // A reindeer head from the front, for cards and games. Box 120 × 120.
 // mood: 'happy' (open smile), 'hungry' (small round mouth) or 'smile'.
@@ -134,8 +152,28 @@ export function elfHead(cap = '#E5484D') {
   </svg>`;
 }
 
-// Santa's face, for end screens. Box 120 × 120.
-export function santaHead() {
+// The present-bringer's face (Ježíšek or Santa, as chosen), for end screens and games. Box 120 × 120.
+export const santaHead = () => (HERO === 'santa' ? santaFace() : babyFace());
+
+// Ježíšek: a smiling baby with golden curls and a halo.
+export function babyFace() {
+  return `<svg class="inked" viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="62" r="54" fill="#FFE9A8" opacity=".35"/>
+    <path d="M28 120Q30 98 60 98Q90 98 92 120Z" fill="#FFFFFF" ${O} stroke-width="2.8"/>
+    <circle cx="25" cy="70" r="7" fill="#F9D3BC" ${O} stroke-width="2.4"/><circle cx="95" cy="70" r="7" fill="#F9D3BC" ${O} stroke-width="2.4"/>
+    <circle cx="60" cy="68" r="34" fill="#F9D3BC" ${O} stroke-width="2.8"/>
+    <circle cx="42" cy="40" r="11" fill="#F6C94C" ${O} stroke-width="2.4"/><circle cx="60" cy="34" r="12" fill="#F6C94C" ${O} stroke-width="2.4"/><circle cx="78" cy="40" r="11" fill="#F6C94C" ${O} stroke-width="2.4"/>
+    <ellipse cx="60" cy="14" rx="26" ry="7" fill="none" stroke="${INK}" stroke-width="7"/><ellipse cx="60" cy="14" rx="26" ry="7" fill="none" stroke="#FFD54A" stroke-width="4"/>
+    <circle cx="47" cy="68" r="7.5" fill="#FFF" ${O} stroke-width="2"/><circle cx="73" cy="68" r="7.5" fill="#FFF" ${O} stroke-width="2"/>
+    <circle cx="48" cy="69" r="4.6" fill="${INK}"/><circle cx="74" cy="69" r="4.6" fill="${INK}"/><circle cx="49.5" cy="67.4" r="1.6" fill="#FFF"/><circle cx="75.5" cy="67.4" r="1.6" fill="#FFF"/>
+    <circle cx="38" cy="82" r="5.5" fill="#F27C6C" opacity=".5"/><circle cx="82" cy="82" r="5.5" fill="#F27C6C" opacity=".5"/>
+    <path d="M58 76q2 2 4 0" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M50 86Q60 95 70 86" stroke="${INK}" stroke-width="2.8" fill="#F27C6C" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+// Santa's face. Box 120 × 120.
+export function santaFace() {
   return `<svg class="inked" viewBox="0 0 120 120" aria-hidden="true">
     <circle cx="60" cy="62" r="30" fill="#F9D3BC" ${O} stroke-width="2.8"/>
     <path d="M26 62Q22 112 60 112Q98 112 94 62Q86 80 60 80Q34 80 26 62Z" fill="#F4F4F4" ${O} stroke-width="2.8"/>

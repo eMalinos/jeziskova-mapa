@@ -20,14 +20,25 @@ export const REWARDS = [
   { id: 'rainbow', name: 'Duhová stopa saní', need: 15 },
 ];
 
+// hero: who brings the presents, 'baby' (Ježíšek, a little baby) or 'santa'.
+// configured: false until a parent has picked all of it once; the settings then open by themselves.
 export function loadSettings() {
   const s = read(SKEY);
+  const home = CITIES.some((c) => c.name === s.home), hero = s.hero === 'baby' || s.hero === 'santa';
   return {
-    home: CITIES.some((c) => c.name === s.home) ? s.home : 'Praha',
+    home: home ? s.home : 'Praha',
     arrive: /^\d\d:\d\d$/.test(s.arrive || '') ? s.arrive : '19:30',
+    hero: hero ? s.hero : 'baby',
+    configured: home && hero,
   };
 }
-export const saveSettings = (s) => write(SKEY, { home: s.home, arrive: s.arrive });
+export const saveSettings = (s) => write(SKEY, { home: s.home, arrive: s.arrive, hero: s.hero });
+
+// The texts speak of Ježíšek; with Santa chosen, every form of the name is swapped (longest forms first).
+const SANTA_WORDS = [['Ježíškových', 'Santových'], ['Ježíškovy', 'Santovy'], ['Ježíškova', 'Santova'], ['Ježíškovi', 'Santovi'],
+  ['Ježíškem', 'Santou'], ['Ježíšku', 'Santo'], ['Ježíška', 'Santu'], ['Ježíšek', 'Santa']];
+export const HERO = loadSettings().hero; // as chosen when the page loaded: changing it reloads the page
+export const heroText = (t) => (HERO === 'santa' && t && t.includes('Ježíš') ? SANTA_WORDS.reduce((s, [a, b]) => s.split(a).join(b), t) : t);
 export const cityOf = (name) => CITIES.find((c) => c.name === name);
 
 export function loadProgress() {
