@@ -1,1 +1,1 @@
-{"name":"jeziskova-mapa","private":true,"type":"module","scripts":{"test":"node tests/route.test.mjs"}}
+{"name":"jeziskova-mapa","private":true,"type":"module","scripts":{"test":"node tests/route.test.mjs && node tests/world.test.mjs"}}

@@ -18,7 +18,7 @@ export const CARDS = [
     ['Liška', 'Najde každý komín i potmě.'],
     ['Skokan', 'Přeskočí i nejvyšší střechu.'],
   ].map(([name, fact, look]) => ({ id: 'deer-' + name, kind: 'Sob', name, fact, art: () => deerHead(look) })),
-  ...HELPERS.map((h) => ({ id: 'elf-' + h.id, kind: 'Skřítek', name: h.name, fact: `Létá mezi místy ${h.a[0]} a ${h.b[0]} a veze ${h.cargo}.`, art: () => helperSVG(h.color, h.cap) })),
+  ...HELPERS.map((h) => ({ id: 'elf-' + h.id, kind: 'Skřítek', name: h.name, fact: `Létá po celém světě a veze ${h.cargo}.`, art: () => helperSVG(h.color, h.cap) })),
   ...[
     ['Severní pól', 'Tady Ježíšek bydlí a skřítci vyrábějí dárky.', '#E8F1FF', '#9FB7CF'],
     ['Grónsko', 'Obrovský ostrov plný ledu. Tady sobi naposledy nabírají síly.', '#DCE8F7', '#6FA8FF'],

@@ -3,7 +3,8 @@ import { createMap, HELPERS, helperAt } from './map.js';
 import { sleighSVG, helperSVG, cardPicture } from './sleigh.js';
 import { CITIES } from './cities.js';
 import { REWARDS, loadSettings, saveSettings, loadProgress, saveProgress, cityOf, unlocked, isOn } from './store.js';
-import { GAMES, gamesFor } from './games/index.js';
+import { syncSpots, respawn, spotInfo } from './spots.js';
+import { GAMES } from './games/index.js';
 import { CARDS, TREE_ITEMS, SNOWMAN_ITEMS, treeCount, snowmanCount, drawTree, drawSnowman, prize } from './collection.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +17,6 @@ let stops = plan(cityOf(settings.home), settings.arrive);
 const state = {
   selected: null, // 'JZK 24' for Santa, or a helper id
   paused: false, // map loop paused while a game is open
-  showAll: false,
 };
 
 const starWord = (n) => (n === 1 ? 'hvězdička' : n >= 2 && n <= 4 ? 'hvězdičky' : 'hvězdiček');
@@ -125,24 +125,69 @@ document.querySelectorAll('.sheet').forEach((s) => {
 $('starsBtn').addEventListener('click', () => { renderCorner(); openSheet('cornerSheet'); });
 
 // ---------- games ----------
+// Games live in gifts on the map; this list shows the same gifts for anyone who'd rather not search.
+syncSpots(progress);
+saveProgress(progress);
+// ---------- elves who get stuck and need a game played to fly on ----------
+const STUCK_EVERY = 20 * 60e3;
+const elfTime = (h, now) => (progress.stuck?.id === h.id ? progress.stuck.at : now) - (progress.elfDelay[h.id] || 0);
+const verb = (h, he, she) => (h.name.startsWith('Skřítka') ? she : he);
+const stuckElf = () => progress.stuck && HELPERS.find((h) => h.id === progress.stuck.id);
+const stuckGame = () => progress.stuck && GAMES.find((g) => g.id === progress.stuck.game);
+// A saved stuck elf or game may no longer exist (renamed in a newer version).
+const cleanStuck = () => { if (progress.stuck && (!stuckElf() || !stuckGame())) progress.stuck = null; };
+function checkStuck(now) {
+  cleanStuck();
+  if (progress.stuck || now < progress.nextStuckAt) return;
+  if (!progress.nextStuckAt) { progress.nextStuckAt = now + 2 * 60e3; saveProgress(progress); return; }
+  const h = HELPERS[Math.floor(Math.random() * HELPERS.length)];
+  progress.stuck = { id: h.id, game: GAMES[Math.floor(Math.random() * GAMES.length)].id, at: now };
+  saveProgress(progress);
+  toast(`${h.name} ${verb(h, 'uvízl', 'uvízla')} a potřebuje pomoc! Najdi ${verb(h, 'ho', 'ji')} na mapě, nebo otevři Hry.`);
+}
+function helpElf() {
+  if (progress.stuck) startGame(stuckGame(), false, null, true);
+}
+function freeElf(now) {
+  const h = stuckElf();
+  progress.elfDelay[h.id] = (progress.elfDelay[h.id] || 0) + (now - progress.stuck.at);
+  progress.stuck = null;
+  progress.nextStuckAt = now + STUCK_EVERY;
+  return h;
+}
+$('iHelp').addEventListener('click', helpElf);
+cleanStuck();
+
 function renderGames() {
   const now = Date.now();
-  const { list, special, nextAt } = gamesFor(now);
-  const shown = state.showAll ? GAMES : list;
-  $('gsub').textContent = state.showAll ? 'Všechny hry.' : `Nové hry za ${fmtDur(nextAt - now)}. Speciální hra dává hvězdičku navíc.`;
-  $('allBtn').textContent = state.showAll ? 'Jen dnešní výběr' : 'Ukázat všechny hry';
-  $('tiles').replaceChildren(...shown.map((g) => {
+  const spots = progress.spots.map((s, i) => ({ ...spotInfo(s, now), i }));
+  const ready = spots.filter((s) => s.ready), next = spots.filter((s) => !s.ready).sort((a, b) => a.readyAt - b.readyAt)[0];
+  $('gsub').textContent = 'Najdi dárečky na mapě, v každém je hra.' + (next ? ` Další dárek se objeví za ${fmtDur(next.readyAt - now)}.` : '');
+  const tiles = ready.map((s) => {
     const b = document.createElement('button');
-    b.className = 'tile' + (g === special ? ' special' : '');
-    b.innerHTML = g.icon + '<b></b><small></small>';
-    b.querySelector('b').textContent = g.name;
-    b.querySelector('small').textContent = g === special ? 'Speciální hra · +1 hvězdička' : g.desc;
-    b.addEventListener('click', () => startGame(g, g === special));
+    b.className = 'tile' + (s.special ? ' special' : '');
+    b.innerHTML = s.game.icon + '<b></b><small></small>';
+    b.querySelector('b').textContent = s.game.name;
+    b.querySelector('small').textContent = (s.special ? 'Zlatý dárek · +1 hvězdička · ' : 'Dárek: ') + s.name;
+    b.addEventListener('click', () => openSpot(s.i));
     return b;
-  }));
+  });
+  if (progress.stuck) {
+    const h = stuckElf(), g = stuckGame(), b = document.createElement('button');
+    b.className = 'tile special';
+    b.innerHTML = helperSVG(h.color, h.cap) + '<b></b><small></small>';
+    b.querySelector('b').textContent = `${h.name} potřebuje pomoc`;
+    b.querySelector('small').textContent = `Zahraj si ${g.name}, ať může letět dál.`;
+    b.addEventListener('click', helpElf);
+    tiles.unshift(b);
+  }
+  $('tiles').replaceChildren(...tiles);
 }
 $('gamesBtn').addEventListener('click', () => { renderGames(); openSheet('gamesSheet'); });
-$('allBtn').addEventListener('click', () => { state.showAll = !state.showAll; renderGames(); });
+function openSpot(i) {
+  const s = spotInfo(progress.spots[i], Date.now());
+  if (s.ready) startGame(s.game, s.special, i);
+}
 
 let stopGame = null;
 function closeGame() {
@@ -158,7 +203,7 @@ function closeGame() {
   last = 0;
   if (map) requestAnimationFrame(loop);
 }
-function startGame(g, special) {
+function startGame(g, special, spot, elf) {
   $('gamesSheet').hidden = true;
   $('game').hidden = false;
   $('gTitle').textContent = g.name;
@@ -173,6 +218,8 @@ function startGame(g, special) {
       const total = stars + (special && stars > 0 ? 1 : 0);
       progress.stars += total;
       progress.gifts += gifts;
+      if (spot != null) respawn(progress, spot, Date.now());
+      const freed = elf && progress.stuck ? freeElf(Date.now()) : null;
       if (letter) { progress.letter = letter; progress.letterAt = letterAt || Date.now(); progress.letterPicked = false; }
       const won = stars > 0 ? prize(progress) : { piece: null, card: null };
       saveProgress(progress);
@@ -180,6 +227,7 @@ function startGame(g, special) {
       closeGame();
       flags = applyRewards();
       showPrize(total, gifts, won, fresh);
+      if (freed) toast(`${freed.name} zase letí a děkuje ti!`);
     },
   };
   stopGame = g.start($('gBody'), api) || null;
@@ -269,13 +317,16 @@ function fillCard(t, p, city, over, practicing) {
     rows = [['Výška', '3 000 m · nad mraky'], ['Rychlost', speed ? Math.round(speed).toLocaleString('cs-CZ') + ' km/h' : 'stojí'],
       ['Táhne', 'Rudolf a sobí parta'], ['Místní čas pod saněmi', solarTime(t, p.lon)], ['Právě nad', over], ['Tvůj dopis', letterStatus(Date.now())]];
   } else {
-    const st = helperAt(h, t);
+    const st = helperAt(h, elfTime(h, t)), isStuck = progress.stuck?.id === h.id;
     from = st.from.name; fromSub = 'odlet'; to = st.to.name; toSub = 'cíl';
     f = st.g;
     const mine = h.id === 'SKR 01' && progress.letterPicked;
-    rows = [['Veze', mine ? 'dopisy od dětí, i ten tvůj!' : h.cargo], ['Rychlost', Math.round(st.speed).toLocaleString('cs-CZ') + ' km/h'],
+    rows = [isStuck ? ['Stav', `${verb(h, 'Uvízl', 'Uvízla')}! Potřebuje pomoc`] : ['Veze', mine ? 'dopisy od dětí, i ten tvůj!' : h.cargo], ['Rychlost', isStuck ? 'stojí' : Math.round(st.speed).toLocaleString('cs-CZ') + ' km/h'],
       ['Výška', 'nízko nad střechami'], ['Místní čas pod saněmi', solarTime(t, st.lon)], ['Táhnou', '2 sobi'], ['Do cíle', Math.round(km(st, st.to)).toLocaleString('cs-CZ') + ' km']];
   }
+  const help = !santa && progress.stuck?.id === id;
+  $('iHelp').hidden = !help;
+  if (help) setText('iHelp', `Pomoct hrou: ${stuckGame().name}`);
   setText('iFrom', from); setText('iFromSub', fromSub); setText('iTo', to); setText('iToSub', toSub);
   $('iPct').style.width = (f * 100).toFixed(1) + '%';
   const grid = $('igrid');
@@ -299,7 +350,8 @@ function loop(ts) {
   const off = offNight(stops, city, t), practicing = !!off;
   const p = off || where(stops, t);
   const tEnd = tEnd0, left = off ? off.left : tEnd - t;
-  map.render({ t, stops, p, city, left, rewards: flags, selected: state.selected });
+  map.render({ t, stops, p, city, left, rewards: flags, selected: state.selected, gifts: progress.spots.map((s) => spotInfo(s, Date.now())), stuck: progress.stuck?.id });
+  checkStuck(Date.now());
   if (!snow.hidden && !reduced.matches) drawSnow(true);
   checkLetter(Date.now());
 
@@ -328,7 +380,7 @@ function loop(ts) {
   if (state.selected) fillCard(t, p, city, over, practicing);
 }
 
-createMap($('map'), { onSelect: select }).then((m) => {
+createMap($('map'), { onSelect: select, onGift: openSpot, helperTime: (h) => elfTime(h, Date.now()) }).then((m) => {
   map = m;
   $('load').remove();
   requestAnimationFrame(loop);

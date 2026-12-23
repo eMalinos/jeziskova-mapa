@@ -42,6 +42,10 @@ export function loadProgress() {
     cards: Array.isArray(p.cards) ? p.cards : [],
     letterAt: Number.isFinite(p.letterAt) ? p.letterAt : 0,
     letterPicked: p.letterPicked === true,
+    spots: Array.isArray(p.spots) ? p.spots : [],
+    stuck: p.stuck && typeof p.stuck.id === 'string' && typeof p.stuck.game === 'string' && Number.isFinite(p.stuck.at) ? p.stuck : null, // { id, game, at }
+    elfDelay: Object.fromEntries(Object.entries(p.elfDelay && typeof p.elfDelay === 'object' ? p.elfDelay : {}).filter(([, v]) => Number.isFinite(v))), // ms each elf spent stuck
+    nextStuckAt: Number.isFinite(p.nextStuckAt) ? p.nextStuckAt : 0,
   };
 }
 export const saveProgress = (p) => write(PKEY, p);

@@ -1,25 +1,34 @@
 // World map: SVG in world units (see route.js) under an HTML overlay of fixed-size markers.
 import { U, WORLD_H, HOUR, nightPath, heading, legHeading, track, gc, km } from './route.js';
 import { sleighSVG, helperSVG, sideTransform } from './sleigh.js';
+import { WORLD } from './places.js';
 
-// Elves flying their own errands, like the other traffic on a flight radar. Each shuttles between two places.
+// Elves flying their own errands, like the other traffic on a flight radar: each hops between random places.
 export const HELPERS = [
-  { id: 'SKR 01', name: 'Skřítek Pepík', cargo: 'dopisy od dětí', a: ['Laponsko', 66.5, 25.7], b: ['Tokio', 35.7, 139.7], period: 7, phase: 0, color: '#2E9E5B', cap: '#E5484D' },
-  { id: 'SKR 02', name: 'Skřítka Bára', cargo: 'mrkve pro soby', a: ['Helsinky', 60.2, 24.9], b: ['Kapské Město', -33.9, 18.4], period: 9, phase: 2, color: '#3C7BD9', cap: '#FFC94D' },
-  { id: 'SKR 03', name: 'Skřítek Ota', cargo: 'balicí papír', a: ['Island', 64.1, -21.9], b: ['New York', 40.7, -74.0], period: 6, phase: 1, color: '#8E5BD9', cap: '#5EE0B5' },
-  { id: 'SKR 04', name: 'Skřítka Ema', cargo: 'rolničky', a: ['Moskva', 55.8, 37.6], b: ['Singapur', 1.35, 103.8], period: 8, phase: 4, color: '#E08A2E', cap: '#E5484D' },
-  { id: 'SKR 05', name: 'Skřítek Vítek', cargo: 'sušenky a mléko', a: ['Aljaška', 61.2, -149.9], b: ['São Paulo', -23.5, -46.6], period: 10, phase: 3, color: '#2E9E9E', cap: '#FFC94D' },
-  { id: 'SKR 06', name: 'Skřítka Lucka', cargo: 'náhradní sáně', a: ['Tromsø', 69.6, 18.9], b: ['Nairobi', -1.3, 36.8], period: 7.5, phase: 5, color: '#D94F7A', cap: '#5EE0B5' },
+  { id: 'SKR 01', name: 'Skřítek Pepík', cargo: 'dopisy od dětí', leg: 3, color: '#2E9E5B', cap: '#E5484D' },
+  { id: 'SKR 02', name: 'Skřítka Bára', cargo: 'mrkve pro soby', leg: 4, color: '#3C7BD9', cap: '#FFC94D' },
+  { id: 'SKR 03', name: 'Skřítek Ota', cargo: 'balicí papír', leg: 2.5, color: '#8E5BD9', cap: '#5EE0B5' },
+  { id: 'SKR 04', name: 'Skřítka Ema', cargo: 'rolničky', leg: 3.5, color: '#E08A2E', cap: '#E5484D' },
+  { id: 'SKR 05', name: 'Skřítek Vítek', cargo: 'sušenky a mléko', leg: 4.5, color: '#2E9E9E', cap: '#FFC94D' },
+  { id: 'SKR 06', name: 'Skřítka Lucka', cargo: 'náhradní sáně', leg: 3, color: '#D94F7A', cap: '#5EE0B5' },
 ];
-const P = (p) => ({ name: p[0], lat: p[1], lon: p[2] });
 
-// Where a helper is at time t: there and back along the great circle between its two places.
+// The n-th stop of elf k: a random place, the same on every device and after every reload.
+// Even stops come from even places and odd from odd ones, so two stops in a row always differ.
+function stopOf(k, n) {
+  let x = Math.imul(k * 7919 + n, 2654435761) >>> 0;
+  x = Math.imul(x ^ (x >>> 15), 2246822519) >>> 0;
+  const half = Math.floor((WORLD.length - (n & 1)) / 2);
+  return WORLD[(((x ^ (x >>> 13)) >>> 0) % half) * 2 + (n & 1)];
+}
+
+// Where a helper is at time t (already shifted by any time the elf spent stuck, see app.js).
 export function helperAt(h, t) {
-  const f = ((t / HOUR + h.phase) % h.period) / h.period;
-  const out = f < 0.5, k = out ? f * 2 : 2 - f * 2;
-  const from = P(out ? h.a : h.b), to = P(out ? h.b : h.a);
-  const g = out ? k : 1 - k; // fraction along from → to
-  return { ...gc(from, to, g), from, to, g, hd: legHeading(from, to, g), speed: km(from, to) / (h.period / 2) };
+  const k = HELPERS.findIndex((x) => x.id === h.id); // map markers are copies, so match by id
+  const u = t / HOUR / h.leg + k * 0.37, n = Math.floor(u), g = u - n;
+  const from = stopOf(k, n);
+  const to = stopOf(k, n + 1);
+  return { ...gc(from, to, g), from, to, g, hd: legHeading(from, to, g), speed: km(from, to) / h.leg };
 }
 
 const DECOR = {
@@ -36,7 +45,18 @@ const TREE = `<svg viewBox="0 0 40 52" aria-hidden="true"><rect x="17" y="42" wi
 
 const pts = (list) => list.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ');
 
-export async function createMap(root, { onSelect }) {
+// A wrapped gift on the map, in the same outlined cartoon style; gold ones give an extra star.
+const GIFT = (box, lid, ribbon) => `<svg viewBox="0 0 48 48" aria-hidden="true">
+  <ellipse cx="24" cy="45" rx="16" ry="3" fill="#000" opacity=".25"/>
+  <path d="M24 12C18 2 8 6 13 11C16 14 24 12 24 12ZM24 12C30 2 40 6 35 11C32 14 24 12 24 12Z" fill="${ribbon}" stroke="#3B2416" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="8" y="20" width="32" height="23" rx="3" fill="${box}" stroke="#3B2416" stroke-width="2.4"/>
+  <rect x="5" y="12" width="38" height="10" rx="3" fill="${lid}" stroke="#3B2416" stroke-width="2.4"/>
+  <path d="M24 12V43" stroke="#3B2416" stroke-width="7.4"/><path d="M24 13.2V41.8" stroke="${ribbon}" stroke-width="4.6"/>
+  <path d="M11 24v15" stroke="#FFF" stroke-width="2.4" stroke-linecap="round" opacity=".5"/></svg>`;
+const GIFTS = [['#E5484D', '#FF6B6E', '#FFC94D'], ['#4E8FE8', '#6FA8FF', '#FFC94D'], ['#2FA36B', '#4CC287', '#E5484D'], ['#8E5BD9', '#A97CEB', '#5EE0B5']];
+const GOLD = ['#F2B632', '#FFD35C', '#E5484D'];
+
+export async function createMap(root, { onSelect, onGift, helperTime }) {
   const data = await fetch('data/world.json').then((r) => {
     if (!r.ok) throw new Error('Mapu se nepodařilo načíst');
     return r.json();
@@ -104,7 +124,7 @@ export async function createMap(root, { onSelect }) {
     const el = document.createElement('button');
     el.className = 'helper';
     el.setAttribute('aria-label', `${h.name} veze ${h.cargo} – ukázat kartu`);
-    el.innerHTML = helperSVG(h.color, h.cap);
+    el.innerHTML = helperSVG(h.color, h.cap) + '<b class="bubble">Pomoc!</b>';
     el.addEventListener('click', () => onSelect(h.id));
     ov.append(el);
     return { ...h, el };
@@ -117,9 +137,11 @@ export async function createMap(root, { onSelect }) {
   sleigh.addEventListener('click', () => onSelect('JZK 24'));
   ov.append(sleigh);
 
+  const giftEls = [];
+
   let routeFor = null, routePts = '';
 
-  function render({ t, stops, p, city, left, rewards, selected }) {
+  function render({ t, stops, p, city, left, rewards, selected, gifts, stuck }) {
     const vw = root.clientWidth, vh = root.clientHeight;
     const wide = vw >= 900;
     // Where Santa sits on screen: left of the side cards on wide screens, upper part on phones.
@@ -184,15 +206,39 @@ export async function createMap(root, { onSelect }) {
       place(d.el, x, y);
     });
 
+    gifts.forEach((g, i) => {
+      let el = giftEls[i];
+      if (!el) {
+        el = giftEls[i] = document.createElement('button');
+        el.className = 'gift';
+        el.addEventListener('click', () => onGift(i));
+        ov.insertBefore(el, sleigh);
+      }
+      const key = `${g.game.id}|${g.name}|${g.special}`;
+      if (el.dataset.key !== key) {
+        el.dataset.key = key;
+        el.innerHTML = g.special ? GIFT(...GOLD) : GIFT(...GIFTS[i % GIFTS.length]);
+        el.firstChild.style.animationDelay = `${-i * 0.37}s`;
+        el.classList.toggle('gold', g.special);
+        el.setAttribute('aria-label', `Dárek s hrou ${g.game.name}: ${g.name}`);
+      }
+      const [x, y] = S(...U(g.lon, g.lat));
+      el.hidden = !g.ready || !visible(x, y);
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -80%)`;
+    });
+
     let selHelper = null;
     helpers.forEach((hp) => {
-      const st = helperAt(hp, t);
+      const st = helperAt(hp, helperTime(hp));
       const [x, y] = S(...U(st.lon, st.lat));
       const { flip, rot } = sideTransform(st.hd);
-      const sel = selected === hp.id;
+      const sel = selected === hp.id, isStuck = stuck === hp.id;
       hp.el.classList.toggle('selected', sel);
+      hp.el.classList.toggle('stuck', isStuck);
       hp.el.hidden = !visible(x, y);
-      place(hp.el, x, y, rot, flip);
+      // A stuck elf hangs level, with a speech bubble that stays readable whichever way he faces.
+      place(hp.el, x, y, isStuck ? 0 : rot, flip);
+      if (isStuck) hp.el.lastChild.style.transform = `translateX(-50%) scaleX(${flip})`;
       if (sel) selHelper = st;
     });
     // A selected helper shows its own track, like a selected flight.
