@@ -74,22 +74,22 @@ header{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-t
 #starsBtn{margin-left:auto}
 @media (max-width:600px){.ltext{display:none}.logo{padding:6px}.stars{padding:0 10px}}
 
-.card{background:var(--paper);color:var(--ink);border-radius:28px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.card{background:var(--paper);color:var(--ink);border-radius:22px;padding:10px 14px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
 #side{position:fixed;left:12px;right:12px;bottom:calc(124px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
-.status{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--muted)}
+.status{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}
 .live{width:11px;height:11px;border-radius:50%;background:var(--red);flex:none;animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.3}}
 .big{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
-.big b{font-size:44px;line-height:1;font-weight:800}
-.big span{font-size:20px;font-weight:700}
-.big em{font-style:normal;font-size:16px;color:var(--muted)}
-.track{margin-top:8px;height:12px;border-radius:999px;background:#DDE3F5;overflow:hidden}
+.big b{font-size:32px;line-height:1;font-weight:800}
+.big span{font-size:16px;font-weight:700}
+.big em{font-style:normal;font-size:14px;color:var(--muted)}
+.track{margin-top:6px;height:8px;border-radius:999px;background:#DDE3F5;overflow:hidden}
 .track i{display:block;height:100%;background:var(--gold);border-radius:999px}
-.eta{margin-top:4px;font-size:15px;font-weight:600;color:var(--muted);text-align:right}
+.eta{margin-top:3px;font-size:13px;font-weight:600;color:var(--muted);text-align:right}
 .facts{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.fact{background:var(--glass);border-radius:20px;padding:10px 12px;line-height:1.2}
-.fact small{display:block;font-size:13px;color:#C7D2F0}
-.fact b{font-size:18px;font-weight:800}
+.fact{background:var(--glass);border-radius:14px;padding:6px 10px;line-height:1.2}
+.fact small{display:block;font-size:12px;color:#C7D2F0}
+.fact b{font-size:15px;font-weight:800}
 
 #bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;border-radius:28px;background:var(--glass)}
 .onair{display:flex;align-items:center;gap:8px;padding:0 6px;font-weight:800}
@@ -184,6 +184,12 @@ dialog::backdrop{background:rgba(6,20,48,.75)}
 dialog h2{margin:0;font-size:28px}
 dialog label{display:flex;flex-direction:column;gap:6px;font-weight:700;margin-top:14px}
 dialog select,dialog input{height:52px;padding:0 14px;border:2px solid #C9D0E6;border-radius:16px;background:#FFF;color:var(--ink);font-size:18px}
+dialog .ages{display:flex;gap:8px;border:0;padding:0;margin:14px 0 0}
+dialog .ages legend{font-weight:700;margin-bottom:6px;padding:0}
+dialog .ages label{flex:1;margin:0;text-align:center;padding:10px 4px;border-radius:14px;border:3px solid #DDE3F5;cursor:pointer;font-size:18px}
+dialog .ages label:has(input:checked){border-color:var(--gold);background:#FFF6DC}
+dialog .ages input{position:absolute;opacity:0;pointer-events:none}
+dialog .ages label:has(input:focus-visible){outline:3px solid #4E8FE8}
 dialog .hero{display:flex;gap:12px;border:0;padding:0;margin:14px 0 0}
 dialog .hero legend{font-weight:700;margin-bottom:6px;padding:0}
 dialog .hero label{flex:1;margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;border-radius:18px;border:3px solid #DDE3F5;cursor:pointer}
@@ -199,9 +205,9 @@ dialog .gbtn{width:100%;margin-top:18px}
 @media (min-width:900px){
   header{right:auto}
   #starsBtn{margin-left:8px}
-  #side{left:auto;right:16px;top:16px;bottom:auto;width:352px}
-  .card{padding:20px 22px}
-  .big b{font-size:56px}
+  #side{left:auto;right:16px;top:16px;bottom:auto;width:272px;gap:6px}
+  .big b{font-size:38px}
+  .facts{gap:6px}
   .facts{display:grid;grid-template-columns:1fr}
   .fact{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   #bar{right:auto;left:16px;bottom:16px;gap:16px;flex-wrap:nowrap;border-radius:999px}
@@ -317,11 +323,17 @@ dialog .gbtn{width:100%;margin-top:18px}
 <dialog id="settings">
   <form method="dialog">
     <h2>Pro rodiče</h2>
-    <p id="setFirst" hidden style="margin:4px 0 0;font-weight:800;color:#C4473F">Vítejte! Než začnete, vyberte prosím, kdo nosí dárky, vaše město a čas příletu.</p>
+    <p id="setFirst" hidden style="margin:4px 0 0;font-weight:800;color:#C4473F">Vítejte! Než začnete, vyberte prosím, kdo nosí dárky, věk dítěte, vaše město a čas příletu.</p>
     <p style="margin:4px 0 0;color:#4A4F7A">Kam Ježíšek nakonec doletí a kdy u vás bude (24. 12.). Uloží se jen v tomto zařízení.</p>
     <fieldset class="hero"><legend>Kdo nosí dárky</legend>
       <label><input type="radio" name="hero" value="baby" required><span id="heroBaby"></span><b data-keep>Ježíšek</b></label>
       <label><input type="radio" name="hero" value="santa"><span id="heroSanta"></span><b>Santa</b></label>
+    </fieldset>
+    <fieldset class="ages"><legend>Věk dítěte (podle něj jsou hry lehčí nebo těžší)</legend>
+      <label><input type="radio" name="age" value="3-4" required><b>3–4</b></label>
+      <label><input type="radio" name="age" value="5-6"><b>5–6</b></label>
+      <label><input type="radio" name="age" value="7-8"><b>7–8</b></label>
+      <label><input type="radio" name="age" value="9+"><b>9+</b></label>
     </fieldset>
     <label>Vaše město<select id="city" required><option value="" disabled>Vyberte město</option></select></label>
     <label>Kdy přiletí<input type="time" id="arrive" required></label>

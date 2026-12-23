@@ -17,11 +17,12 @@ import whereis from './whereis.js';
 import gingerbread from './gingerbread.js';
 import workshop from './workshop.js';
 import echo from './echo.js';
+import dots from './dots.js';
+import mathGame from './math.js';
 
 // How each game is played, shown (and read aloud) before it starts. drag: the game is played by dragging.
 // hard: extra lines from level 2 on; levels: the game gets harder with more stars.
 const GUIDE = {
-  deliver: { levels: true, hard: ['Sáně teď letí rychleji, tak dávej pozor!'], how: ['Sáně letí nad Českem po tečkované cestě.', 'Když jsou u domečku, domeček se rozsvítí.', 'Rychle na něj ťukni a dárek je doma. Doruč všech osm!'] },
   snowball: { levels: true, hard: ['Pozor! Na Ježíška a Rudolfa neházej, ti si hrají s tebou.'], how: ['Za závějemi vykukují skřítci.', 'Ťukni na skřítka, dřív než se schová.', 'Když trefíš dost skřítků, vyhráváš! Kolik, ukazuje počítadlo nahoře.'] },
   feed: { drag: true, how: ['Sobi mají hlad.', 'Chyť mrkev prstem a přetáhni ji k sobovi. Nebo ťukni na mrkev a pak na soba.', 'Každý sob chce dvě mrkve.'] },
   rudolf: { how: ['Rudolf s červeným nosem se schoval.', 'Ťukni na místo, kde by mohl být.', 'Najdi ho třikrát!'] },
@@ -38,10 +39,16 @@ const GUIDE = {
   gingerbread: { levels: true, hard: ['Vykrajovátek je víc.'], how: ['Na plechu je tvar perníčku.', 'Najdi vykrajovátko se stejným tvarem a ťukni na něj.', 'Upeč pět perníčků!'] },
   workshop: { levels: true, hard: ['Pás jede rychleji.'], how: ['Po pásu jedou hračky.', 'Ťukni na krabici se stejnou hračkou, jako je ta první na pásu.', 'Roztřiď deset hraček, než spadnou.'] },
   echo: { levels: true, hard: ['Sobi houkají déle a rychleji.'], how: ['Poslouchej a dívej se, kteří sobi zahoukají.', 'Pak na ně ťukni ve stejném pořadí.', 'Pokaždé přibude jedno zahoukání.'] },
+  dots: { levels: true, hard: ['Teček je víc. Někdy se počítá po dvou nebo po pěti.'], how: ['Na obrázku jsou tečky s čísly.', 'Ťukni na ně postupně podle čísel a čára je spojí.', 'Když spojíš všechny, uvidíš, co je to za obrázek.'] },
+  math: { levels: true, hard: ['Příklady jsou těžší.'], how: ['Skřítek nakládá dárky a potřebuje pomoct s počítáním.', 'Spočítej příklad.', 'Ťukni na správné číslo dole.'] },
+  deliver: { levels: true, hard: ['Domečků je víc a úlohy jsou těžší.'], how: ['V ulici stojí domečky a každý chce jiný dárek.', 'Ťukni na dárek v pytli a pak na domeček, kam patří.', 'Podívej se na obrázek nebo číslo na visačce dárku.'] },
   letter: { how: ['Vyber až tři obrázky toho, co si přeješ.', 'Pak dej dopis za okno.', 'Skřítek Pepík si ho v noci vyzvedne.'] },
   sleep: { how: ['Až půjdeš spát, ťukni na Dobrou noc.', 'Ježíšek chodí jen k dětem, které spinkají.'] },
 };
 
-export const GAMES = [deliver, snowball, feed, rudolf, memory, wrap, flakes, count, bells, build, race, chimney, decorate, whereis, gingerbread, workshop, echo, letter, sleep];
+export const GAMES = [deliver, snowball, feed, rudolf, memory, wrap, flakes, count, bells, build, race, chimney, decorate, whereis, gingerbread, workshop, echo, dots, mathGame, letter, sleep];
 
 for (const g of GAMES) Object.assign(g, GUIDE[g.id]);
+
+// Games for a child of this age group (a game without ages suits everyone).
+export const gamesFor = (age) => GAMES.filter((g) => !g.ages || g.ages.includes(age));

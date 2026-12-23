@@ -2,9 +2,9 @@ import { plan, where, offNight, km, fmtDur, solarTime, pad, HOUR } from './route
 import { createMap, HELPERS, helperAt } from './map.js';
 import { sleighSVG, helperSVG, cardPicture, babyFace, santaFace } from './sleigh.js';
 import { CITIES } from './cities.js';
-import { REWARDS, loadSettings, saveSettings, loadProgress, saveProgress, cityOf, unlocked, isOn, HERO, heroText } from './store.js';
+import { REWARDS, loadSettings, saveSettings, loadProgress, saveProgress, cityOf, unlocked, isOn, HERO, AGE, heroText } from './store.js';
 import { syncSpots, respawn, spotInfo } from './spots.js';
-import { GAMES } from './games/index.js';
+import { gamesFor } from './games/index.js';
 import { guideScreen, hush, levelOf } from './games/ui.js';
 import { CARDS, TREE_ITEMS, SNOWMAN_ITEMS, treeCount, snowmanCount, drawTree, drawSnowman, prize } from './collection.js';
 
@@ -141,7 +141,7 @@ const STUCK_EVERY = 20 * 60e3;
 const elfTime = (h, now) => (progress.stuck?.id === h.id ? progress.stuck.at : now) - (progress.elfDelay[h.id] || 0);
 const verb = (h, he, she) => (h.name.startsWith('Skřítka') ? she : he);
 const stuckElf = () => progress.stuck && HELPERS.find((h) => h.id === progress.stuck.id);
-const stuckGame = () => progress.stuck && GAMES.find((g) => g.id === progress.stuck.game);
+const stuckGame = () => progress.stuck && gamesFor(AGE).find((g) => g.id === progress.stuck.game); // a game the age hides frees the elf
 // A saved stuck elf or game may no longer exist (renamed in a newer version).
 const cleanStuck = () => { if (progress.stuck && (!stuckElf() || !stuckGame())) progress.stuck = null; };
 function checkStuck(now) {
@@ -149,7 +149,8 @@ function checkStuck(now) {
   if (progress.stuck || now < progress.nextStuckAt) return;
   if (!progress.nextStuckAt) { progress.nextStuckAt = now + 2 * 60e3; saveProgress(progress); return; }
   const h = HELPERS[Math.floor(Math.random() * HELPERS.length)];
-  progress.stuck = { id: h.id, game: GAMES[Math.floor(Math.random() * GAMES.length)].id, at: now };
+  const fit = gamesFor(AGE);
+  progress.stuck = { id: h.id, game: fit[Math.floor(Math.random() * fit.length)].id, at: now };
   saveProgress(progress);
   toast(`${h.name} ${verb(h, 'uvízl', 'uvízla')} a potřebuje pomoc! Najdi ${verb(h, 'ho', 'ji')} na mapě, nebo otevři Hry.`);
 }
@@ -244,7 +245,8 @@ function startGame(g, special, spot, elf) {
   const api = {
     home: cityOf(settings.home),
     progress,
-    level: levelOf(progress.stars),
+    level: levelOf(progress.stars, AGE),
+    age: AGE,
     finish({ stars = 1, gifts = 0, letter, letterAt } = {}) {
       if (api.done) return;
       api.done = true;
@@ -264,7 +266,7 @@ function startGame(g, special, spot, elf) {
       if (freed) toast(`${freed.name} zase letí a děkuje ti!`);
     },
   };
-  const guide = () => { resetGame(); $('guideBtn').hidden = false; guideScreen($('gBody'), g, api.level, () => { resetGame(); stopGame = g.start($('gBody'), api) || null; }); };
+  const guide = () => { resetGame(); $('guideBtn').hidden = false; guideScreen($('gBody'), g, api.level, progress.stars, () => { resetGame(); stopGame = g.start($('gBody'), api) || null; }); };
   $('guideBtn').onclick = guide;
   guide();
 }
@@ -301,6 +303,7 @@ for (const c of [...CITIES].sort((a, b) => a.name.localeCompare(b.name, 'cs'))) 
 $('heroBaby').innerHTML = babyFace();
 $('heroSanta').innerHTML = santaFace();
 const heroInputs = [...document.querySelectorAll('input[name=hero]')];
+const ageInputs = [...document.querySelectorAll('input[name=age]')];
 // First visit: nothing is filled in and the dialog cannot be dismissed until it is.
 function openSettings() {
   const first = !settings.configured;
@@ -308,6 +311,7 @@ function openSettings() {
   citySel.value = first ? '' : settings.home;
   $('arrive').value = first ? '' : settings.arrive;
   heroInputs.forEach((r) => { r.checked = !first && r.value === settings.hero; });
+  ageInputs.forEach((r) => { r.checked = !first && r.value === settings.age; });
   $('settings').returnValue = '';
   $('settings').showModal();
 }
@@ -319,13 +323,15 @@ $('settings').addEventListener('close', () => {
   settings.home = citySel.value;
   if (/^\d\d:\d\d$/.test(t)) settings.arrive = t;
   settings.hero = heroInputs.find((r) => r.checked)?.value || settings.hero;
+  settings.age = ageInputs.find((r) => r.checked)?.value || settings.age;
   settings.configured = true;
   saveSettings(settings);
   // Pictures and texts are made for one present-bringer when the page loads: switching needs a fresh start.
-  if (settings.hero !== HERO) { location.reload(); return; }
+  if (settings.hero !== HERO || settings.age !== AGE) { location.reload(); return; }
   stops = plan(cityOf(settings.home), settings.arrive);
 });
 if (!settings.configured) openSettings();
+if (HERO !== 'santa') $('local').previousElementSibling.textContent = 'U dětí pod obláčkem je';
 
 // With Santa chosen, swap the name in every text the page shows, also texts written later.
 if (HERO === 'santa') {
@@ -375,7 +381,7 @@ function fillCard(t, p, city, over, practicing) {
     cardFor = id;
     $('pic').innerHTML = cardPicture(santa ? sleighSVG() : helperSVG(h.color, h.cap));
     $('iCall').textContent = id;
-    $('iTitle').textContent = santa ? 'Ježíškovy sáně' : h.name;
+    $('iTitle').textContent = santa ? (HERO === 'santa' ? 'Ježíškovy sáně' : 'Ježíškův obláček') : h.name;
   }
   let rows, from, fromSub, to, toSub, f;
   if (santa) {
@@ -385,7 +391,7 @@ function fillCard(t, p, city, over, practicing) {
     to = city.name; toSub = 'přílet ' + settings.arrive;
     f = Math.min(1, Math.max(0, (t - stops[0].t) / (tEnd - stops[0].t)));
     rows = [['Výška', '3 000 m · nad mraky'], ['Rychlost', speed ? Math.round(speed).toLocaleString('cs-CZ') + ' km/h' : 'stojí'],
-      ['Táhne', 'Rudolf a sobí parta'], ['Místní čas pod saněmi', solarTime(t, p.lon)], ['Právě nad', over], ['Tvůj dopis', letterStatus(Date.now())]];
+      HERO === 'santa' ? ['Táhne', 'Rudolf a sobí parta'] : ['Nesou', 'andílci, vede je hvězda'], [HERO === 'santa' ? 'Místní čas pod saněmi' : 'Místní čas pod obláčkem', solarTime(t, p.lon)], ['Právě nad', over], ['Tvůj dopis', letterStatus(Date.now())]];
   } else {
     const st = helperAt(h, elfTime(h, t)), isStuck = progress.stuck?.id === h.id;
     from = st.from.name; fromSub = 'odlet'; to = st.to.name; toSub = 'cíl';

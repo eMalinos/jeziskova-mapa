@@ -90,8 +90,39 @@ const ELF_RIDER = (suit, cap) => `<path d="M10 22Q8 8 20 8Q32 8 30 22Z" fill="#8
 
 const reins = (from, to) => to.map(([x, y]) => `<path d="M60 22Q${(60 + x) / 2} ${Math.max(22, y) + 6} ${x} ${y}" stroke="#6B4226" stroke-width="1" fill="none"/>`).join('');
 
+// A little angel flying right, origin at its middle, about 30 × 34 units.
+function angel(x, y, s) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M-4 -6Q-18 -20 -20 -4Q-16 4 -4 0Z" fill="#FFFFFF" ${O} stroke-width="1"/><path d="M-2 -8Q-10 -26 -14 -12Q-12 -4 -2 -4Z" fill="#F4F8FF" ${O} stroke-width="1"/>
+    <path d="M-7 12Q-6 -2 2 -2Q10 -2 9 12Z" fill="#DDEBFF" ${O} stroke-width="1"/>
+    <path d="M5 2L13 -1" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M5 2L13 -1" stroke="#DDEBFF" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="13.6" cy="-1.2" r="1.7" fill="#F9D3BC" ${O} stroke-width=".7"/>
+    <circle cx="2" cy="-9" r="6.4" fill="#F9D3BC" ${O} stroke-width="1"/>
+    <path d="M-4 -11Q-2 -17 3 -16Q8 -16 8 -11Q5 -14 2 -13Q-1 -14 -4 -11Z" fill="#F6C94C" ${O} stroke-width=".8"/>
+    <ellipse cx="2" cy="-18.5" rx="5.4" ry="1.6" fill="none" stroke="#FFD54A" stroke-width="1.4"/>
+    <path d="M3.4 -9q1 1 2 0" stroke="${INK}" stroke-width=".8" fill="none" stroke-linecap="round"/><circle cx="1" cy="-6.5" r="1.2" fill="#F4A0A0" opacity=".7"/>
+    <path d="M3.6 -5.6q1.4 1 2.8 0" stroke="${INK}" stroke-width=".8" fill="none" stroke-linecap="round"/>
+  </g>`;
+}
+
+// Ježíšek travels as Czech tradition has it: no sleigh and no reindeer, but a little golden cloud carried by
+// angels on a golden ribbon, the Star of Bethlehem leading the way, and a little bell in his hand. Same box as the sleigh.
+function cloudSVG() {
+  return `<svg class="inked" viewBox="-2 -22 196 82" aria-hidden="true">
+    <path d="M60 22Q80 30 97 20Q112 12 127 16Q146 22 164 14" stroke="#F2C14E" stroke-width="1.6" fill="none"/>
+    <circle class="nose-glow" cx="172" cy="12" r="15" fill="#FFE27A" opacity=".4"/>
+    <path d="M172 0l3.4 7.4 8 .8-6 5.4 1.8 7.8-7.2-4.2-7.2 4.2 1.8-7.8-6-5.4 8-.8z" fill="#FFD54A" ${O} stroke-width="1.2"/>
+    ${angel(130, 22, 1)}${angel(100, 28, 1.05)}
+    ${BABY_RIDER}
+    <path d="M59 24l-1.6 5h6.4l-1.6-5z" fill="#F2C14E" ${O} stroke-width=".7"/><circle cx="61.2" cy="30" r="1" fill="${INK}"/>
+    <path d="M10 52Q0 52 3 43Q0 33 13 33Q16 22 30 26Q38 16 50 24Q64 18 68 31Q80 31 78 42Q84 52 72 52Z" fill="#FFF6DE" ${O} stroke-width="1.4"/>
+    <path d="M14 44q8 4 18 0M42 46q10 4 22-1" stroke="#F2DDA6" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
 // Santa with his team: two pairs of reindeer and Rudolph leading. Box 196 × 78.
 export function sleighSVG() {
+  if (HERO !== 'santa') return cloudSVG();
   const far = [96, 132].map((x) => deer(x, 26, 0.92, false, true)).join('');
   const near = [90, 126].map((x) => deer(x, 34, 1, false, false)).join('');
   return `<svg class="inked" viewBox="-2 -22 196 82" aria-hidden="true">${reins(60, [[101, 21], [95, 29]])}${far}${sled('#D7323A', '#F2C14E', HERO === 'santa' ? SANTA_RIDER : BABY_RIDER)}${near}${deer(164, 30, 1, true, false)}

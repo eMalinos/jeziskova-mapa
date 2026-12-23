@@ -28,6 +28,7 @@ function flag(f) {
 
 export default {
   id: 'whereis',
+  ages: ['5-6', '7-8', '9+'],
   name: 'Kde je Ježíšek?',
   desc: 'Poznej zemi, nad kterou letí, podle vlajky.',
   icon: flag('cz'),

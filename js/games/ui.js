@@ -4,9 +4,13 @@ import { heroText } from '../store.js';
 
 // Difficulty grows with the stars collected: 1 (start), 2 from 15 stars, 3 from 40.
 export const LEVEL_AT = [0, 15, 40];
-export const levelOf = (stars) => (stars >= LEVEL_AT[2] ? 3 : stars >= LEVEL_AT[1] ? 2 : 1);
+// The child's age moves the start: 3–4 one level down, 7–8 one up, 9+ two up (always 1 to 3).
+const AGE_SHIFT = { '3-4': -1, '5-6': 0, '7-8': 1, '9+': 2 };
+export const levelOf = (stars, age = '5-6') => Math.min(3, Math.max(1, (stars >= LEVEL_AT[2] ? 3 : stars >= LEVEL_AT[1] ? 2 : 1) + (AGE_SHIFT[age] || 0)));
 // Pick the value for this level from [easy, middle, hard].
 export const byLevel = (api, list) => list[(api.level || 1) - 1];
+// For games whose tables are already split by age: pick by stars alone, so age is not counted twice.
+export const byStars = (api, list) => list[levelOf(api.progress?.stars || 0) - 1];
 
 export const rnd = (n) => Math.floor(Math.random() * n);
 export const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -47,7 +51,7 @@ export function say(text) {
 export const hush = () => globalThis.speechSynthesis?.cancel();
 
 // Before a game: what to do, with a hand showing the gesture, read aloud where possible.
-export function guideScreen(el, g, level, onPlay) {
+export function guideScreen(el, g, level, stars, onPlay) {
   el.innerHTML = `<div class="gwrap guide"><div class="demo"><div>${g.icon}</div><div class="hand${g.drag ? ' drag' : ''}">${HAND}</div></div>
     <p class="gbig"></p><p class="lvlchip" hidden></p><ol></ol><div class="row"><button class="say" hidden>🔊 Přečti mi to</button><button class="gbtn">Hrát!</button></div></div>`;
   el.querySelector('.gbig').textContent = 'Jak se hraje?';
@@ -55,7 +59,7 @@ export function guideScreen(el, g, level, onPlay) {
   if (g.levels) {
     const chip = el.querySelector('.lvlchip');
     chip.hidden = false;
-    chip.textContent = `Úroveň ${level} ${'★'.repeat(level)}${'☆'.repeat(3 - level)}` + (level < 3 ? ` · těžší od ${LEVEL_AT[level]} hvězdiček` : ' · nejtěžší');
+    chip.textContent = `Úroveň ${level} ${'★'.repeat(level)}${'☆'.repeat(3 - level)}` + (level < 3 && LEVEL_AT.some((t) => t > stars) ? ` · těžší od ${LEVEL_AT.find((t) => t > stars)} hvězdiček` : level < 3 ? '' : ' · nejtěžší');
   }
   el.querySelector('ol').append(...how.map((t, i) => {
     const li = document.createElement('li');

@@ -1,4 +1,5 @@
 // World map: SVG in world units (see route.js) under an HTML overlay of fixed-size markers.
+import { HERO } from './store.js';
 import { U, WORLD_H, HOUR, nightPath, heading, legHeading, track, gc, km } from './route.js';
 import { sleighSVG, helperSVG, sideTransform } from './sleigh.js';
 import { WORLD } from './places.js';
@@ -68,7 +69,7 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
 
   // The route runs west across the date line, so the world is drawn twice: as is and shifted one width west.
   root.innerHTML = `
-  <svg class="map-svg" preserveAspectRatio="none" aria-label="Mapa světa s cestou Ježíškových saní" role="img">
+  <svg class="map-svg" preserveAspectRatio="none" aria-label="Mapa světa s cestou ${HERO === 'santa' ? 'Ježíškových saní' : 'Ježíška'}" role="img">
     <defs>
       <linearGradient id="sea" x1="0" y1="0" x2="0" y2="${WORLD_H}" gradientUnits="userSpaceOnUse">
         <stop offset="0" stop-color="#16345F"/><stop offset=".5" stop-color="#0B2550"/><stop offset="1" stop-color="#0A1F45"/></linearGradient>
@@ -132,7 +133,7 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
 
   const sleigh = document.createElement('button');
   sleigh.className = 'sleigh';
-  sleigh.setAttribute('aria-label', 'Ježíškovy sáně – ukázat kartu');
+  sleigh.setAttribute('aria-label', HERO === 'santa' ? 'Ježíškovy sáně – ukázat kartu' : 'Ježíšek na obláčku – ukázat kartu');
   sleigh.innerHTML = sleighSVG();
   sleigh.addEventListener('click', () => onSelect('JZK 24'));
   ov.append(sleigh);
@@ -147,7 +148,7 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
   const follow = document.createElement('button');
   follow.className = 'follow';
   follow.hidden = true;
-  follow.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#1A1440" stroke-width="2.5"/><circle cx="12" cy="12" r="3" fill="#E5484D"/></svg>Najdi saně';
+  follow.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#1A1440" stroke-width="2.5"/><circle cx="12" cy="12" r="3" fill="#E5484D"/></svg>' + (HERO === 'santa' ? 'Najdi saně' : 'Najdi Ježíška');
   follow.addEventListener('click', () => { free = null; });
   root.append(follow);
   const pointers = new Map();
@@ -210,8 +211,8 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
     const vw = root.clientWidth, vh = root.clientHeight;
     const wide = vw >= 900;
     // Where Santa sits on screen: left of the side cards on wide screens, upper part on phones.
-    const fx = wide ? (vw - 380) / 2 / vw : 0.5, fy = wide ? 0.5 : 0.36;
-    const mapW = wide ? vw - 380 : vw;
+    const fx = wide ? (vw - 300) / 2 / vw : 0.5, fy = wide ? 0.5 : 0.36;
+    const mapW = wide ? vw - 300 : vw;
     const Wfar = Math.min(1000, WORLD_H * vw / vh);
     const Wnear = 37 * 1.35 * vw / mapW; // Czechia is ~37 units wide
     const h = Math.min(1, Math.max(0, left / (3 * HOUR)));

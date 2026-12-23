@@ -1,101 +1,118 @@
-// Rozvoz dárků: tap a glowing house in Czechia while the sleigh flies past it.
-import { sleighSVG, sideTransform } from '../sleigh.js';
-import { gift, finishScreen, svgButton, byLevel } from './ui.js';
+// Rozvoz dárků: a night street, every house wants something else. Tap a gift from the sack, then the house it belongs to.
+// What a gift's tag and a house show depends on the child's age and level:
+//   pictures (the wished toy) → dots to count (house number) → sums (3 + 4 → house 7) → times tables.
+import { finishScreen, shuffle, rnd, byLevel, byStars, shake, gift } from './ui.js';
+import { TOYS } from './workshop.js';
 
-// Same projection as data/czmap.json: equirectangular around 49.8° N, 181 px per degree.
-const COS = Math.cos(49.8 * Math.PI / 180);
-const P = (lat, lon) => [27 + (lon - 12.09) * COS * 181, 228 + (51.06 - lat) * 181];
-const HOUSES = [['Ostrava', 49.8209, 18.2625], ['Olomouc', 49.5938, 17.2509], ['Zlín', 49.2265, 17.6707], ['Brno', 49.1951, 16.6068],
-  ['České Budějovice', 48.9745, 14.4743], ['Plzeň', 49.7384, 13.3736], ['Karlovy Vary', 50.231, 12.8712], ['Liberec', 50.7663, 15.0543]];
+const HOUSE = (wall) => `<svg viewBox="0 0 100 110" aria-hidden="true"><rect x="64" y="12" width="16" height="30" fill="#A8483F"/><rect x="61" y="8" width="22" height="8" rx="2" fill="#7A2E28"/>
+  <path d="M4 54L50 14L96 54Z" fill="#C4473F"/><rect x="14" y="54" width="72" height="54" rx="4" fill="${wall}"/>
+  <rect class="win" x="22" y="62" width="24" height="22" rx="3" fill="#2A3A66"/><rect x="58" y="70" width="18" height="38" rx="3" fill="#8A5A3B"/></svg>`;
+const KID = '<svg viewBox="0 0 24 22" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="#F9D3BC"/><path d="M5 11q1-7 7-7t7 7q-3-3-7-3t-7 3z" fill="#8A5A3B"/><circle cx="9.5" cy="12" r="1.1" fill="#3B2416"/><circle cx="14.5" cy="12" r="1.1" fill="#3B2416"/><path d="M9.5 15q2.5 2 5 0" stroke="#3B2416" stroke-width="1" fill="none" stroke-linecap="round"/></svg>';
+const WALLS = ['#F2E6D0', '#DDEBFF', '#FFE3C9', '#E4F3DD', '#F3E0F5'];
+const WRAPS = [['#E5484D', '#FF7B7F', '#FFC94D'], ['#4E8FE8', '#7FB0F5', '#FFC94D'], ['#2FA36B', '#5CC48F', '#E5484D'], ['#8E5BD9', '#B08AF0', '#FFC94D'], ['#F2B632', '#FFD66B', '#E5484D']];
 
-const houseSVG = (win) => `<path d="M-22 -2L0 -22L22 -2Z" fill="#C4473F" stroke="#3B2416" stroke-width="3" stroke-linejoin="round"/>
-  <rect x="-16" y="-2" width="32" height="24" rx="3" fill="#F2E6D0" stroke="#3B2416" stroke-width="2.4"/><rect class="win" x="-10" y="4" width="10" height="10" rx="2" fill="${win}"/>
-  <rect x="4" y="8" width="7" height="14" rx="2" fill="#8A5A3B"/>`;
+// Dots like on a die, up to nine.
+const DOTS = (n) => {
+  const pos = [[1, 1], [3, 3], [3, 1], [1, 3], [2, 2], [1, 2], [3, 2], [2, 1], [2, 3]].slice(0, n);
+  return `<svg viewBox="0 0 4 4" aria-hidden="true">${pos.map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".42" fill="#1A1440" stroke="none"/>`).join('')}</svg>`;
+};
+
+// One task per house: key matches gift to house; house and tag are what each shows.
+export function tasks(mode, n) {
+  if (mode === 'pic') n = Math.min(n, TOYS.length);
+  const used = new Set(), out = [];
+  while (out.length < n) {
+    let key, house, tag, say;
+    if (mode === 'pic') { const i = rnd(TOYS.length); key = i; house = TOYS[i][1]; tag = TOYS[i][1]; say = TOYS[i][0]; }
+    else if (mode === 'dots') { key = 1 + rnd(9); house = key; tag = DOTS(key); say = `${key}`; }
+    else if (mode.startsWith('add')) {
+      const max = { add10: 10, add20: 20, add100: 100 }[mode];
+      key = 2 + rnd(max - 1); // 2..max
+      const minus = mode !== 'add10' && rnd(2);
+      const a = minus ? key + 1 + rnd(max - key + 1) : 1 + rnd(key - 1); // minus: a in key+1..max+1, plus: a in 1..key-1
+      house = key; tag = minus ? `${a} − ${a - key}` : `${a} + ${key - a}`; say = tag;
+    } else { // times tables
+      const top = mode === 'mul5' ? 5 : 10, a = 2 + rnd(top - 1), b = 2 + rnd(top - 1);
+      key = a * b; house = key; tag = `${a} × ${b}`; say = tag;
+    }
+    if (used.has(key)) continue;
+    used.add(key);
+    out.push({ key, house, tag, say });
+  }
+  return out;
+}
+const MODES = {
+  '3-4': ['pic', 'pic', 'pic'],
+  '5-6': ['pic', 'dots', 'dots'],
+  '7-8': ['dots', 'add10', 'add20'],
+  '9+': ['add20', 'mul5', 'mul10'],
+};
 
 export default {
   id: 'deliver',
   name: 'Rozvoz dárků',
-  desc: 'Ťukni na svítící domeček, když kolem letí sáně.',
+  desc: 'Dej každému domečku ten správný dárek.',
   icon: gift(),
   start(el, api) {
-    let raf = 0, alive = true;
-    // Harder levels: the sleigh flies faster and the house lights up only when it is closer.
-    const NEAR = byLevel(api, [70, 60, 52]), LAP_MS = byLevel(api, [45000, 36000, 28000]);
-    const home = P(api.home.lat, api.home.lon);
-    const pts = [[800, 170], ...HOUSES.map(([, la, lo]) => P(la, lo)), home];
-    const segs = [];
-    let total = 0;
-    for (let i = 1; i < pts.length; i++) {
-      const len = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) || 1;
-      segs.push({ a: pts[i - 1], b: pts[i], len, start: total });
-      total += len;
-    }
-    el.innerHTML = `<div style="position:absolute;left:12px;right:12px;top:4px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:1">
-        <p style="margin:0;font-size:18px;font-weight:700">Ťukni na domeček, když nad ním letí sáně.</p>
-        <b class="cnt" style="font-size:24px;color:#FFC94D;white-space:nowrap">0/8</b></div>
-      <svg class="noink" viewBox="0 150 845 560" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%">
-        <path class="kraje" fill="#1C3164" stroke="#3B5BA8" stroke-width="1.5"/>
-        <path class="rivers" fill="none" stroke="#4F86E8" stroke-width="2.2" opacity=".8"/>
-        <polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#F4F7FF" stroke-opacity=".3" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
-        <polyline class="trail" fill="none" stroke="#FFC94D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-        <g transform="translate(${home[0]} ${home[1]})"><path d="M-26 -2L0 -26L26 -2Z" fill="#E5484D" stroke="#F4F7FF" stroke-width="3"/>
-          <rect x="-20" y="-2" width="40" height="28" rx="3" fill="#FFF5E1"/><rect x="-14" y="4" width="10" height="10" rx="2" fill="#FFD66B"/><rect x="4" y="4" width="10" height="10" rx="2" fill="#FFD66B"/>
-          <rect x="-46" y="30" width="92" height="22" rx="11" fill="#FFC94D"/><text y="46" text-anchor="middle" font-size="14" font-weight="800" fill="#1A1440">Tvůj dům</text></g>
-        <g class="houses"></g>
-        <g class="sl">${sleighSVG().replace('<svg ', '<svg x="-42" y="-15" width="84" height="30" ')}</g>
-      </svg>`;
-    const svg = el.querySelector('svg');
-    fetch('data/czmap.json').then((r) => r.json()).then((d) => {
-      svg.querySelector('.kraje').setAttribute('d', d.kraje);
-      svg.querySelector('.rivers').setAttribute('d', d.rivers);
-    }).catch(() => {});
-
-    // Phones show the whole country small: grow houses and the sleigh so a child's finger hits them.
-    const k = Math.min(1.6, Math.max(1, 640 / (el.clientWidth || 640)));
-    const done = new Set();
-    const houses = HOUSES.map(([name, la, lo], i) => {
-      const [x, y] = P(la, lo);
-      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      g.setAttribute('transform', `translate(${x} ${y - 14 * k}) scale(${k})`);
-      g.innerHTML = `<circle r="40" fill="transparent"/><circle class="ring" r="34" fill="none" stroke="#FFC94D" stroke-width="5" opacity="0"/>${houseSVG('#3A4E80')}
-        <g class="gift" opacity="0" transform="translate(10 -40) scale(1.2)">${gift().replace(/<\/?svg[^>]*>/g, '')}</g>
-        <text y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#F4F7FF" stroke="#0B1B3F" stroke-width="3" paint-order="stroke">${name}</text>`;
-      svg.querySelector('.houses').append(g);
-      const h = { x, y, g, ready: false };
-      svgButton(g, `Domeček ${name}`, () => {
-        if (!h.ready || done.has(i)) return;
-        done.add(i);
-        g.querySelector('.gift').setAttribute('opacity', '1');
-        g.querySelector('.win').setAttribute('fill', '#FFD66B');
-        g.querySelector('.ring').setAttribute('opacity', '0');
-        el.querySelector('.cnt').textContent = `${done.size}/8`;
-        if (done.size === 8) {
-          alive = false;
-          setTimeout(() => finishScreen(el, 'Hurá!', 'Všechny dárky v Česku jsou doma. Ježíšek ti moc děkuje!', () => api.finish({ stars: 2, gifts: 8 })), 600);
-        }
+    const mode = byStars(api, MODES[api.age] || MODES['5-6']);
+    const N = Math.min(byLevel(api, [3, 4, 5]), mode === 'pic' ? TOYS.length : 9); // every house needs a different wish
+    let round = 0, total = 0;
+    const timers = [];
+    function play() {
+      const list = tasks(mode, N), wraps = shuffle(WRAPS), pic = mode === 'pic';
+      el.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 10px 14px;background:linear-gradient(#0B1B3F,#24427E 68%,#E8F1FF 68%)">
+        <p class="gbig">${pic ? 'Kdo si co přeje?' : 'Který dárek patří do kterého domu?'} <span style="color:#FFC94D">${round + 1}/2</span></p>
+        <p class="msg" style="margin:0;min-height:1.4em;font-size:19px;font-weight:800;color:#FFE08A;text-align:center"></p>
+        <div class="street" style="display:flex;justify-content:center;align-items:flex-end;gap:8px;width:100%;max-width:760px"></div>
+        <div class="sack" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 12px;border-radius:24px;background:#8A5A3B;border:3px solid #3B2416"></div></div>`;
+      const msg = el.querySelector('.msg'), street = el.querySelector('.street'), sack = el.querySelector('.sack');
+      let picked = null, done = 0;
+      shuffle(list).forEach((t, i) => {
+        const h = document.createElement('button');
+        h.setAttribute('aria-label', pic ? `Domeček, přeje si ${t.say}` : `Dům číslo ${t.house}`);
+        h.style.cssText = 'position:relative;flex:1;max-width:140px;padding:0;display:flex;flex-direction:column;align-items:center';
+        const sign = pic
+          ? `<div style="width:min(54px,11vw);padding:5px;border-radius:14px;background:#F4F7FF;border:3px solid #3B2416;margin-bottom:4px">${t.house}</div>`
+          : `<div style="min-width:44px;padding:2px 10px;border-radius:12px;background:#FFC94D;color:#1A1440;border:3px solid #3B2416;font-weight:800;font-size:24px;margin-bottom:4px">${t.house}</div>`;
+        h.innerHTML = `${sign}<div style="width:100%">${HOUSE(WALLS[i % WALLS.length])}</div><div class="kid" style="position:absolute;left:23%;bottom:24%;width:22%;opacity:0;transition:opacity .4s">${KID}</div>`;
+        h.addEventListener('click', () => {
+          if (h.dataset.done) return;
+          if (!picked) { msg.textContent = 'Nejdřív ťukni na dárek v pytli.'; return; }
+          if (picked.t.key !== t.key) { shake(h); msg.textContent = 'Sem ne, tenhle dárek patří jinam.'; return; }
+          h.dataset.done = '1';
+          picked.b.style.visibility = 'hidden';
+          picked.b.disabled = true;
+          picked = null;
+          h.querySelector('.win').setAttribute('fill', '#FFD66B');
+          h.querySelector('.kid').style.opacity = '1';
+          msg.textContent = 'Děkuju, Ježíšku!';
+          total++;
+          if (++done === N) {
+            round++;
+            timers.push(setTimeout(() => (round < 2 ? play()
+              : finishScreen(el, 'Všude svítí okýnka!', 'Každé dítě má přesně ten dárek, který si přálo.', () => api.finish({ stars: 2, gifts: total }))), 900));
+          }
+        });
+        street.append(h);
       });
-      return h;
-    });
-
-    const t0 = performance.now();
-    function frame(now) {
-      if (!alive) return;
-      raf = requestAnimationFrame(frame);
-      const d = ((now - t0) % LAP_MS) / LAP_MS * total;
-      const s = segs.find((g) => d <= g.start + g.len) || segs.at(-1);
-      const f = Math.min(1, (d - s.start) / s.len);
-      const x = s.a[0] + (s.b[0] - s.a[0]) * f, y = s.a[1] + (s.b[1] - s.a[1]) * f;
-      const { flip, rot } = sideTransform(Math.atan2(s.b[0] - s.a[0], s.a[1] - s.b[1]) * 180 / Math.PI);
-      svg.querySelector('.sl').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${k * flip} ${k})`);
-      const idx = segs.indexOf(s);
-      svg.querySelector('.trail').setAttribute('points', pts.slice(0, idx + 1).concat([[x, y]]).map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' '));
-      houses.forEach((h, i) => {
-        h.ready = !done.has(i) && Math.hypot(h.x - x, h.y - y) < NEAR;
-        h.g.querySelector('.ring').setAttribute('opacity', h.ready ? '1' : '0');
-        if (!done.has(i)) h.g.querySelector('.win').setAttribute('fill', h.ready ? '#FFF3C4' : '#3A4E80');
+      shuffle(list).forEach((t, i) => {
+        const b = document.createElement('button');
+        b.setAttribute('aria-label', `Dárek: ${t.say}`);
+        b.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:2px;min-width:72px;padding:4px;border-radius:16px;transition:transform .15s';
+        const [c1, c2, r] = wraps[i % wraps.length];
+        const label = pic || mode === 'dots'
+          ? `<div style="width:38px;height:38px;padding:3px;background:#FFF;border-radius:10px;border:2px solid #3B2416">${t.tag}</div>`
+          : `<div style="padding:2px 8px;background:#FFF;color:#1A1440;border-radius:10px;border:2px solid #3B2416;font-weight:800;font-size:19px;white-space:nowrap">${t.tag}</div>`;
+        b.innerHTML = `<div style="width:46px">${gift(c1, c2, r)}</div>${label}`;
+        b.addEventListener('click', () => {
+          picked = { b, t };
+          sack.querySelectorAll('button').forEach((x) => { x.style.transform = x === b ? 'translateY(-8px) scale(1.08)' : ''; x.style.background = x === b ? 'rgba(255,201,77,.5)' : ''; });
+          msg.textContent = pic ? 'A teď ťukni na domeček, který si to přeje.' : 'A teď ťukni na správný dům.';
+        });
+        sack.append(b);
       });
     }
-    raf = requestAnimationFrame(frame);
-    return () => { alive = false; cancelAnimationFrame(raf); };
+    play();
+    return () => timers.forEach(clearTimeout);
   },
 };

@@ -1,7 +1,7 @@
 // Skřítkova dílna: toys ride along the belt; tap the box with the same toy before the first one falls off.
 import { finishScreen, rnd, shuffle, byLevel, shake } from './ui.js';
 
-const TOYS = [
+export const TOYS = [
   ['autíčko', '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30v-6l6-2 6-8h14l6 8 4 2v6z" fill="#E5484D"/><rect x="20" y="16" width="10" height="7" rx="1" fill="#BFE3FF"/><circle cx="14" cy="32" r="5" fill="#3B2416"/><circle cx="34" cy="32" r="5" fill="#3B2416"/></svg>'],
   ['míč', '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="26" r="16" fill="#4E8FE8"/><path d="M8 26h32M24 10a22 22 0 0 1 0 32" stroke="#FFF" stroke-width="3" fill="none"/></svg>'],
   ['medvídek', '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="13" cy="12" r="6" fill="#B8743E"/><circle cx="35" cy="12" r="6" fill="#B8743E"/><circle cx="24" cy="26" r="15" fill="#B8743E"/><ellipse cx="24" cy="31" rx="7" ry="5" fill="#F3D2A2"/><circle cx="19" cy="23" r="2" fill="#3B2416"/><circle cx="29" cy="23" r="2" fill="#3B2416"/><circle cx="24" cy="29" r="2" fill="#3B2416"/></svg>'],
