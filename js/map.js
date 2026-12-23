@@ -33,8 +33,8 @@ function stopOf(k, n) {
   return WORLD[(((x ^ (x >>> 13)) >>> 0) % half) * 2 + (n & 1)];
 }
 
-// One flight takes leg × 3 minutes: slow, but you can watch the helpers move across the map.
-const FLIGHT = 3 * 60e3;
+// One flight takes leg × 1.5 minutes (about 4–7): you can watch the helpers move and pick a new place often.
+const FLIGHT = 1.5 * 60e3;
 
 // Where a helper is at time t (already shifted by any time the elf spent stuck, see app.js).
 export function helperAt(h, t) {

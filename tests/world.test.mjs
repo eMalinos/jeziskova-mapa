@@ -8,7 +8,7 @@ for (const h of HELPERS) {
   for (let t = 0; t < 2 * HOUR; t += 5e3) {
     const a = helperAt(h, t), b = helperAt(h, t + 5e3);
     assert.notEqual(a.from, a.to);
-    assert.ok(km(a, b) < 300, `${h.id} jumped ${km(a, b)} km at ${t}`);
+    assert.ok(km(a, b) < 600, `${h.id} jumped ${km(a, b)} km at ${t}`);
   }
   assert.deepEqual(helperAt({ ...h }, 1e12), helperAt(h, 1e12)); // map markers pass copies
 }
