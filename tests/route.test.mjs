@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { plan, where, heading, km, gc, track, solarTime, HOUR } from '../js/route.js';
+
+const praha = { lat: 50.0755, lon: 14.4378 };
+const st = plan(praha, '19:30', 2026);
+const end = st.at(-1).t;
+
+// Arrives home exactly at 19:30 CET = 18:30 UTC on 24 Dec.
+assert.equal(new Date(end).toISOString(), '2026-12-24T18:30:00.000Z');
+// A time after midnight means the night after Christmas Eve.
+assert.equal(new Date(plan(praha, '00:30', 2026).at(-1).t).toISOString(), '2026-12-24T23:30:00.000Z');
+// Starts at the pole, then Greenland, then New Zealand.
+assert.deepEqual(st.slice(0, 3).map((s) => s.n), ['Severní pól', 'Grónsko', 'Nový Zéland']);
+// Stops are strictly in time order, and every leg heads west (unwrapped longitudes fall).
+st.slice(1).forEach((s, i) => assert.ok(s.t > st[i].t, `${s.n} after ${st[i].n}`));
+st.slice(2).forEach((s, i) => assert.ok(s.lon < st[i + 1].lon, `${s.n} west of ${st[i + 1].n}`));
+// Before the start Santa waits at the pole, after the end he is home.
+assert.equal(where(st, st[0].t - HOUR).lat, 86);
+assert.ok(km(where(st, end + HOUR), praha) < 1e-6);
+// Halfway through a leg he is on the great circle, not the straight map line.
+const mid = where(st, (st[4].t + st[5].t) / 2);
+assert.ok(km(mid, gc(st[4], st[5], 0.5)) < 1e-6);
+// Greenland → New Zealand arcs over the far north (Alaska), as a radar track would.
+assert.ok(gc(st[1], st[2], 0.25).lat > 55);
+// The drawn track has no jumps across the map (consecutive points close together).
+const tr = track(st);
+tr.slice(1).forEach((p, i) => assert.ok(Math.hypot(p[0] - tr[i][0], p[1] - tr[i][1]) < 120, `jump at ${i}`));
+// Under the sleigh it is always about the arrival time of evening (±20 min), from New Zealand on.
+for (let i = 2; i < st.length; i++) {
+  const [h, m] = solarTime(st[i].t, st[i].lon).split(':').map(Number);
+  assert.ok(Math.abs(h * 60 + m - (19 * 60 + 30)) <= 20, `${st[i].n}: ${h}:${m}`);
+}
+// Flying west from Japan to China points left.
+const hd = heading(st, { i: 4, k: 0.5 });
+assert.ok(hd < 0 && hd > -180, `heading ${hd}`);
+// Prague–Brno is ~185 km.
+assert.ok(Math.abs(km(praha, { lat: 49.1951, lon: 16.6068 }) - 185) < 5);
+
+console.log('route ok');

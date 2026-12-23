@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ježíškova mapa</title>
+<meta name="claude:search" content="Dětská webová hra pro šestileté děti: na noční mapě světa letí Ježíškovy sáně napříč časovými pásmy až k dítěti domů, s kartou vzdálenosti a času příletu. Obsahuje minihry (rozvoz dárků, krmení sobů, hledání Rudolfa, balení dárků, počítání, dopis Ježíškovi, spinkací hlídka) a odměny, které odemykají sněžení a ozdoby na mapě. Připomíná sledování letadel na Flightradaru.">
+<meta name="theme-color" content="#061430">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#061430;--ink:#1A1440;--paper:#F4F7FF;--muted:#4A4F7A;--gold:#FFC94D;--red:#E5484D;--glass:rgba(6,20,48,.82);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--paper);font:16px/1.4 'Baloo 2',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+#map{position:fixed;inset:0}
+.map-svg{position:absolute;inset:0;width:100%;height:100%}
+.ov{position:absolute;inset:0;overflow:hidden}
+.ov>*{position:absolute;left:0;top:0}
+.sleigh{width:150px;height:63px;filter:drop-shadow(6px 12px 5px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(255,201,77,.35))}
+.sleigh svg,.helper svg,.decor svg{width:100%;height:100%;display:block}
+.sleigh.selected,.helper.selected{filter:drop-shadow(6px 12px 5px rgba(0,0,0,.45)) drop-shadow(0 0 6px #FFC94D) drop-shadow(0 0 16px #FFC94D);opacity:1}
+.helper{width:70px;height:50px;opacity:.92;filter:drop-shadow(4px 8px 4px rgba(0,0,0,.4))}
+.decor{height:auto;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.decor svg{height:auto;aspect-ratio:40/52}
+.nose-glow{animation:nose 1.6s ease-in-out infinite}
+.legs{animation:trot .5s steps(2) infinite}
+@keyframes nose{50%{opacity:.15}}
+@keyframes trot{50%{transform:translateX(1.5px)}}
+.tw{animation:nose 1.2s ease-in-out infinite}
+/* Sticker-style outline so plain shapes match the outlined cartoon characters. */
+.ink,.corner svg,.decor svg,.deck svg,.tile>svg{filter:drop-shadow(1.4px 0 0 #3B2416) drop-shadow(-1.4px 0 0 #3B2416) drop-shadow(0 1.4px 0 #3B2416) drop-shadow(0 -1.4px 0 #3B2416)}
+.stop{padding:2px 10px;border-radius:999px;background:var(--glass);font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none}
+.stop.done{background:var(--gold);color:var(--ink)}
+.home-pin{display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.home-pin span{padding:2px 10px;border-radius:999px;background:var(--gold);color:var(--ink);font-size:14px;font-weight:800;white-space:nowrap}
+.home-pin i{width:3px;height:14px;background:var(--gold)}
+.home-pin b{width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.aurora{animation:aurora 6s ease-in-out infinite}
+@keyframes aurora{50%{opacity:.45}}
+.trail-r{animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+#snow{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
+#garland{position:fixed;left:0;top:0;width:100%;height:44px;pointer-events:none}
+
+header{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px}
+.logo{display:flex;align-items:center;gap:8px;padding:6px 16px 6px 6px;border-radius:999px;background:var(--paper);color:var(--ink);font-size:20px;font-weight:800;line-height:1}
+.logo span{width:36px;height:36px;border-radius:50%;background:var(--red);display:grid;place-items:center}
+.round{width:48px;height:48px;border-radius:50%;background:var(--glass);display:grid;place-items:center;flex:none}
+.stars{display:flex;align-items:center;gap:6px;height:48px;padding:0 14px;border-radius:999px;background:var(--glass);font-weight:800;font-size:18px;margin-left:auto}
+
+.card{background:var(--paper);color:var(--ink);border-radius:28px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+#side{position:fixed;left:12px;right:12px;bottom:calc(124px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.status{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--muted)}
+.live{width:11px;height:11px;border-radius:50%;background:var(--red);flex:none;animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.3}}
+.big{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.big b{font-size:44px;line-height:1;font-weight:800}
+.big span{font-size:20px;font-weight:700}
+.big em{font-style:normal;font-size:16px;color:var(--muted)}
+.track{margin-top:8px;height:12px;border-radius:999px;background:#DDE3F5;overflow:hidden}
+.track i{display:block;height:100%;background:var(--gold);border-radius:999px}
+.eta{margin-top:4px;font-size:15px;font-weight:600;color:var(--muted);text-align:right}
+.facts{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fact{background:var(--glass);border-radius:20px;padding:10px 12px;line-height:1.2}
+.fact small{display:block;font-size:13px;color:#C7D2F0}
+.fact b{font-size:18px;font-weight:800}
+
+#bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;border-radius:28px;background:var(--glass)}
+.seg{display:flex;padding:3px;border-radius:999px;background:rgba(244,247,255,.12);flex:none}
+.seg button{padding:6px 12px;border-radius:999px;font-weight:800;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.play{width:44px;height:44px;border-radius:50%;background:var(--gold);display:grid;place-items:center;flex:none}
+#scrub{flex:1 1 100%;order:9;accent-color:var(--gold);height:28px}
+.games-btn{margin-left:auto}
+#clock{display:none;font-weight:700;white-space:nowrap}
+.games-btn{display:flex;align-items:center;gap:6px;height:48px;padding:0 18px 0 12px;border-radius:999px;background:var(--red);color:var(--paper);font-weight:800;font-size:18px;flex:none}
+
+#info{position:fixed;left:12px;right:12px;bottom:calc(124px + env(safe-area-inset-bottom));max-height:calc(100% - 210px);overflow:auto;background:var(--paper);color:var(--ink);border-radius:28px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+#info .pic svg{display:block;width:100%;height:auto;border-radius:28px 28px 0 0}
+.ihead{display:flex;align-items:center;gap:10px;padding:14px 16px 4px}
+.call{padding:2px 10px;border-radius:8px;background:var(--gold);font-weight:800}
+.ihead h2{margin:0;font-size:22px;line-height:1.1;flex:1}
+.x{width:44px;height:44px;border-radius:50%;background:#E6EAF6;display:grid;place-items:center;flex:none}
+.leg{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:6px 16px}
+.leg div:last-child{text-align:right}
+.leg b{display:block;font-size:20px;line-height:1.1}
+.leg small{color:var(--muted);font-size:14px}
+.igrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 16px 16px}
+.igrid div{background:#E9EDF8;border-radius:16px;padding:8px 12px;line-height:1.2}
+.igrid small{display:block;color:var(--muted);font-size:13px}
+.igrid b{font-size:17px}
+
+.sheet{position:fixed;inset:0;background:rgba(6,20,48,.78);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.panel{width:100%;max-width:720px;max-height:100%;overflow:auto;background:var(--paper);color:var(--ink);border-radius:32px;padding:20px}
+.panel h2{margin:0;font-size:30px;line-height:1.1}
+.panel p{margin:4px 0 0;color:var(--muted)}
+.phead{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.phead>div{flex:1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:24px;background:#E9EDF8;text-align:left;min-height:150px}
+.tile svg{width:56px;height:56px}
+.tile b{font-size:19px;line-height:1.1}
+.tile small{color:var(--muted);font-size:14px;line-height:1.25}
+.tile.special{background:#FFF1CC;box-shadow:0 0 0 3px var(--gold)}
+.tile.special small{color:#9A5B00;font-weight:700}
+.link{margin-top:14px;padding:10px 16px;border-radius:999px;background:#E6EAF6;color:var(--ink);font-weight:700}
+.corner{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 16px}
+.corner>div{background:#E9EDF8;border-radius:24px;padding:12px;text-align:center}
+.corner svg{width:100%;max-height:220px}
+.corner b{display:block;font-size:19px}
+.corner small{color:var(--muted)}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.kcard{background:linear-gradient(#FFF,#EEF1FA);border:3px solid var(--gold);border-radius:20px;padding:10px;color:var(--ink)}
+.kcard.missing{border-style:dashed;border-color:#C9D0E6;opacity:.75}
+.kart{height:96px;display:grid;place-items:center;background:#14306A;border-radius:14px;padding:6px}
+.kart svg{max-width:100%;max-height:100%}
+.kcard small{display:block;margin-top:6px;color:var(--muted);font-size:12px}
+.kcard b{display:block;font-size:17px;line-height:1.1}
+.kcard p{margin:4px 0 0;font-size:13px;line-height:1.3;color:var(--muted)}
+h3{margin:18px 0 6px;font-size:22px}
+.rw{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #DDE3F5}
+.rw b{flex:1;font-size:19px}
+.rw small{color:var(--muted)}
+.rw input{width:28px;height:28px;accent-color:var(--red)}
+.lock{display:flex;align-items:center;gap:4px;color:var(--muted);font-weight:700}
+
+#game{position:fixed;inset:0;background:#0B1B3F;display:flex;flex-direction:column}
+.ghead{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+.ghead h2{margin:0;font-size:24px;flex:1}
+.back{display:flex;align-items:center;gap:6px;height:48px;padding:0 16px 0 10px;border-radius:999px;background:var(--paper);color:var(--ink);font-weight:800}
+.gbody{flex:1;position:relative;overflow:hidden}
+.gbig{font-size:26px;font-weight:800;text-align:center;line-height:1.2;margin:0}
+.gbtn{padding:14px 30px;border-radius:999px;background:var(--red);color:var(--paper);font-weight:800;font-size:22px}
+.gwrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;text-align:center}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+dialog{border:0;border-radius:32px;padding:24px;width:min(440px,calc(100% - 24px));background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgba(6,20,48,.75)}
+dialog h2{margin:0;font-size:28px}
+dialog label{display:flex;flex-direction:column;gap:6px;font-weight:700;margin-top:14px}
+dialog select,dialog input{height:52px;padding:0 14px;border:2px solid #C9D0E6;border-radius:16px;background:#FFF;color:var(--ink);font-size:18px}
+dialog .gbtn{width:100%;margin-top:18px}
+#toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);padding:10px 20px;border-radius:999px;background:var(--gold);color:var(--ink);font-weight:800;font-size:18px;box-shadow:0 8px 30px rgba(0,0,0,.4);text-align:center;max-width:calc(100% - 24px)}
+.load{position:fixed;inset:0;display:grid;place-items:center;font-size:22px;font-weight:700}
+
+@media (min-width:900px){
+  header{right:auto}
+  .stars{margin-left:8px}
+  #side{left:auto;right:16px;top:16px;bottom:auto;width:352px}
+  .card{padding:20px 22px}
+  .big b{font-size:56px}
+  .facts{display:grid;grid-template-columns:1fr}
+  .fact{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  #bar{right:auto;left:16px;bottom:16px;width:min(760px,calc(100% - 400px));flex-wrap:nowrap;border-radius:999px}
+  #scrub{flex:1;order:0}
+  .games-btn{margin-left:0}
+  #clock{display:block}
+  #info{left:16px;right:auto;top:84px;bottom:auto;width:360px;max-height:calc(100% - 180px)}
+  .sheet{align-items:center}
+}
+@media (prefers-reduced-motion:reduce){
+  .nose-glow,.legs,.live,.aurora,.trail-r,.shake{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="load" id="load">Ježíšek startuje mapu…</div>
+<div id="map"></div>
+<canvas id="snow" hidden></canvas>
+<svg id="garland" hidden aria-hidden="true">
+  <defs><pattern id="gp" width="120" height="44" patternUnits="userSpaceOnUse">
+    <path d="M0 6Q30 30 60 6T120 6" stroke="#2E7D4F" stroke-width="5" fill="none"/>
+    <path d="M0 6Q30 30 60 6T120 6" stroke="#5FBF7F" stroke-width="1.5" fill="none" stroke-dasharray="3 5"/>
+    <line x1="30" y1="18" x2="30" y2="24" stroke="#C9A24A" stroke-width="1.5"/><circle cx="30" cy="31" r="8" fill="#E5484D"/><circle cx="27" cy="28" r="2.4" fill="#FFF" opacity=".6"/>
+    <line x1="90" y1="18" x2="90" y2="22" stroke="#C9A24A" stroke-width="1.5"/><circle cx="90" cy="29" r="7" fill="#FFC94D"/><circle cx="87" cy="26" r="2" fill="#FFF" opacity=".6"/>
+    <circle cx="60" cy="10" r="3" fill="#6FA8FF"/><circle cx="8" cy="9" r="3" fill="#FF8FB1"/><circle cx="112" cy="9" r="3" fill="#FF8FB1"/>
+  </pattern></defs>
+  <rect width="100%" height="44" fill="url(#gp)"/>
+</svg>
+
+<header>
+  <div class="logo"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4F7FF" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z"/></svg></span>Ježíškova mapa</div>
+  <button class="stars" id="starsBtn" aria-label="Můj kout: hvězdičky, stromeček, sněhulák a kartičky"><svg width="22" height="22" viewBox="0 0 24 24" fill="#FFC94D" aria-hidden="true"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z"/></svg><span id="starCount">0</span></button>
+  <button class="round" id="setBtn" aria-label="Nastavení pro rodiče"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F7FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+</header>
+
+<div id="side">
+  <section class="card">
+    <div class="status"><span class="live"></span><span id="status" aria-live="polite">…</span></div>
+    <div class="big"><b id="km">–</b><span>km</span><em>od tvého domu</em></div>
+    <div class="track"><i id="pct" style="width:0"></i></div>
+    <div class="eta" id="eta"></div>
+  </section>
+  <div class="facts">
+    <div class="fact"><small>U dětí pod saněmi je</small><b id="local">–</b></div>
+    <div class="fact"><small>Další zastávka</small><b id="next">–</b></div>
+    <div class="fact"><small>Rozdáno dárků</small><b id="gifts">–</b></div>
+  </div>
+</div>
+
+<section id="info" hidden aria-label="Karta saní">
+  <div class="pic" id="pic"></div>
+  <div class="ihead"><span class="call" id="iCall"></span><h2 id="iTitle"></h2><button class="x" id="infoX" aria-label="Zavřít kartu"><svg width="18" height="18" viewBox="0 0 24 24" stroke="#1A1440" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div class="leg"><div><b id="iFrom">–</b><small id="iFromSub"></small></div><svg width="40" height="20" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 10h34M28 3l8 7-8 7" stroke="#1A1440" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="iTo">–</b><small id="iToSub"></small></div></div>
+  <div style="padding:0 16px"><div class="track"><i id="iPct" style="width:0"></i></div></div>
+  <div class="igrid" id="igrid"></div>
+</section>
+
+<nav id="bar" aria-label="Čas">
+  <div class="seg"><button id="liveBtn" aria-pressed="false">Živě</button><button id="demoBtn" aria-pressed="true">Přetoč čas</button></div>
+  <button class="play" id="playBtn" aria-label="Pustit"><svg width="20" height="20" viewBox="0 0 24 24" fill="#1A1440" aria-hidden="true" id="playIcon"><path d="M8 5l11 7-11 7z"/></svg></button>
+  <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Čas cesty">
+  <span id="clock"></span>
+  <button class="games-btn" id="gamesBtn"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2" fill="#FFC94D"/><rect x="2" y="6" width="20" height="5" rx="2" fill="#FFD978"/><rect x="11" y="6" width="2.5" height="15" fill="#1A1440"/></svg>Hry</button>
+</nav>
+
+<div class="sheet" id="gamesSheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="gt">
+    <div class="phead"><div><h2 id="gt">Pomoz Ježíškovi</h2><p id="gsub"></p></div><button class="x" data-close aria-label="Zavřít"><svg width="18" height="18" viewBox="0 0 24 24" stroke="#1A1440" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+    <div class="tiles" id="tiles"></div>
+    <button class="link" id="allBtn"></button>
+  </div>
+</div>
+
+<div class="sheet" id="cornerSheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="rt">
+    <div class="phead"><div><h2 id="rt">Můj kout</h2><p id="rsub"></p></div><button class="x" data-close aria-label="Zavřít"><svg width="18" height="18" viewBox="0 0 24 24" stroke="#1A1440" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+    <div class="corner">
+      <div><div id="myTree"></div><b>Můj stromeček</b><small id="treeNote"></small></div>
+      <div><div id="mySnowman"></div><b>Můj sněhulák</b><small id="snowNote"></small></div>
+    </div>
+    <h3>Odměny na mapě</h3>
+    <div id="rlist"></div>
+    <h3>Sběratelské kartičky</h3>
+    <p id="albumNote" style="margin:0 0 8px;color:#4A4F7A"></p>
+    <div class="album" id="album"></div>
+  </div>
+</div>
+
+<div class="sheet" id="prizeSheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="pTitle" style="max-width:420px;text-align:center">
+    <div class="phead"><div><h2 id="pTitle"></h2></div><button class="x" data-close aria-label="Zavřít"><svg width="18" height="18" viewBox="0 0 24 24" stroke="#1A1440" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+    <div class="kcard" id="pCard" style="max-width:240px;margin:0 auto 12px;text-align:left"><div class="kart" style="height:140px"></div><small></small><b></b><p></p></div>
+    <p id="pText" style="font-size:18px;color:#1A1440"></p>
+    <button class="gbtn" id="pMore" style="margin-top:12px">Můj kout</button>
+  </div>
+</div>
+
+<div id="game" hidden>
+  <div class="ghead"><button class="back" id="backBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A1440" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Mapa</button><h2 id="gTitle"></h2></div>
+  <div class="gbody" id="gBody"></div>
+</div>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Pro rodiče</h2>
+    <p style="margin:4px 0 0;color:#4A4F7A">Kam Ježíšek nakonec doletí a kdy u vás bude (24. 12.). Uloží se jen v tomto zařízení.</p>
+    <label>Vaše město<select id="city"></select></label>
+    <label>Kdy přiletí<input type="time" id="arrive"></label>
+    <button class="gbtn" value="ok">Hotovo</button>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
