@@ -50,3 +50,21 @@ for (let t = t0 - 3 * HOUR; t < tE + 5 * HOUR; t += 60e3) {
 }
 
 console.log('route ok');
+
+// Ježíšek: starts in Bethlehem, circles over it before the start, comes back after the night, never jumps.
+{
+  const { offNight: off } = await import('../js/route.js');
+  const bt = plan(praha, '19:30', 2026, 'betlem');
+  assert.equal(bt[0].n, 'Betlém');
+  const atStart = off(bt, praha, bt[0].t - 1);
+  assert.ok(Math.abs(atStart.lat - 31.7) < 0.1, 'at Bethlehem at the start');
+  let prev = null;
+  for (let t = bt[0].t - 6 * HOUR; t < bt.at(-1).t + 6 * HOUR; t += 60e3) {
+    const p = off(bt, praha, t) || where(bt, t);
+    if (prev) assert.ok(km(prev, p) < 500, `no jump at ${new Date(t).toISOString()}`);
+    prev = p;
+  }
+  const rest = off(bt, praha, bt.at(-1).t + 5 * HOUR);
+  assert.ok(km(rest, { lat: 31.7, lon: 35.2 }) < 600, 'back over Bethlehem');
+  console.log('betlem ok');
+}

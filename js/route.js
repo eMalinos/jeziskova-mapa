@@ -45,15 +45,19 @@ function gcRaw(a, b, f) {
 
 // arrive = "HH:MM" Czech time (CET, UTC+1) on the evening of 24 December; times before noon mean the night after (25th).
 // Longitudes are unwrapped westward (NZ is -185°, not 175°) so every leg is drawn the short way, west.
-export function plan(home, arrive, year = new Date().getFullYear()) {
+// from: 'pole' (Santa starts at the North Pole, via Greenland) or 'betlem' (Ježíšek starts in Bethlehem, via the Indian Ocean).
+export function plan(home, arrive, year = new Date().getFullYear(), from = 'pole') {
   const [hh, mm] = arrive.split(':').map(Number);
   const tEnd = Date.UTC(year, 11, hh < 12 ? 25 : 24, hh - 1, mm);
   const stops = STOPS.map(([n, inn, lon, lat]) => ({ n, inn, lon: lon - 360, lat, t: tEnd - (lon - home.lon) / 15 * HOUR }));
   const tNZ = stops[0].t;
-  stops.unshift(
+  stops.unshift(...(from === 'betlem' ? [
+    { n: 'Betlém', inn: 'Betlémem', lon: 35.2 - 360, lat: 31.7, t: tNZ - 2.5 * HOUR, circle: true },
+    { n: 'Indický oceán', inn: 'Indickým oceánem', lon: 80 - 360, lat: -8, t: tNZ - 1.75 * HOUR },
+  ] : [
     { n: 'Severní pól', inn: 'Severním pólem', lon: 0, lat: 86, t: tNZ - 2.5 * HOUR },
     { n: 'Grónsko', inn: 'Grónskem', lon: -42, lat: 72, t: tNZ - 1.75 * HOUR },
-  );
+  ]));
   stops.push({ n: 'Česko', inn: 'Českem', lon: home.lon - 360, lat: home.lat, t: tEnd });
   return stops;
 }
@@ -85,6 +89,11 @@ function lap(t, anchor, lon0) {
   const lat = Math.abs(u) < EASE ? 86 + (base - 86) * Math.abs(u) / EASE : base; // ease to/from the pole
   return { lat, lon: ((lon0 - u / LAP * 360) % 360 - 360) % 360 };
 }
+// Ježíšek instead circles over Bethlehem (4° wide, once an hour), shrinking onto the town at the start.
+function circle(t, anchor, c) {
+  const u = t - anchor, r = 4 * Math.min(1, Math.abs(u) / EASE), a = -u / LAP * 2 * Math.PI;
+  return { lat: c.lat + r * Math.sin(a), lon: c.lon + r * Math.cos(a) / Math.cos(c.lat * R) };
+}
 function moving(at, t) {
   const p = at(t), q = at(t + 30e3);
   let dlon = q.lon - p.lon;
@@ -95,14 +104,15 @@ function moving(at, t) {
 }
 export function offNight(stops, home, t) {
   const t0 = stops[0].t, back0 = stops.at(-1).t + HOUR, back1 = back0 + HOUR;
-  const pole = { lat: 86, lon: home.lon };
-  if (t < t0) return { ...moving((u) => lap(u, t0, 0), t), left: 3 * HOUR, phase: 'practice' };
+  const base = stops[0].circle ? stops[0] : null; // Bethlehem; otherwise the North Pole
+  const pole = base ? { lat: base.lat, lon: base.lon + 360 * Math.round((home.lon - base.lon) / 360) } : { lat: 86, lon: home.lon };
+  if (t < t0) return { ...moving((u) => (base ? circle(u, t0, base) : lap(u, t0, 0)), t), left: 3 * HOUR, phase: 'practice' };
   if (t <= back0) return null;
   if (t < back1) {
     const f = (t - back0) / HOUR;
     return { ...moving((u) => gc(home, pole, Math.min(1, (u - back0) / HOUR)), t), left: 3 * HOUR * f, phase: 'home' };
   }
-  return { ...moving((u) => lap(u, back1, home.lon), t), left: 3 * HOUR, phase: 'rest' };
+  return { ...moving((u) => (base ? circle(u, back1, pole) : lap(u, back1, home.lon)), t), left: 3 * HOUR, phase: 'rest' };
 }
 
 export function heading(stops, p) {

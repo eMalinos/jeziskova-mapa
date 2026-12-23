@@ -13,8 +13,9 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const LETTER_PICKUP_MS = 60e3; // an elf collects the letter from behind the window a minute later
 
 const settings = loadSettings();
+const FROM = HERO === 'santa' ? 'pole' : 'betlem'; // Santa lives at the North Pole, Ježíšek sets out from Bethlehem
 const progress = loadProgress();
-let stops = plan(cityOf(settings.home), settings.arrive);
+let stops = plan(cityOf(settings.home), settings.arrive, undefined, FROM);
 const state = {
   selected: null, // 'JZK 24' for Santa, or a helper id
   paused: false, // map loop paused while a game is open
@@ -58,6 +59,9 @@ function drawSnow(step) {
 addEventListener('resize', sizeSnow);
 sizeSnow();
 
+// Cards of the other present-bringer's world (e.g. North Pole after switching to Ježíšek) are kept but not counted.
+const ownedCards = () => progress.cards.filter((id) => CARDS.some((c) => c.id === id)).length;
+
 // ---------- rewards ----------
 function rewardFlags() {
   return Object.fromEntries(REWARDS.map((r) => [r.id, isOn(progress, r.id)]));
@@ -68,7 +72,7 @@ function applyRewards() {
   if (f.snow) drawSnow(false);
   $('garland').hidden = !f.garland;
   $('starCount').textContent = progress.stars;
-  $('cardCount').textContent = `${progress.cards.length}/${CARDS.length}`;
+  $('cardCount').textContent = `${ownedCards()}/${CARDS.length}`;
   return f;
 }
 let flags = applyRewards();
@@ -109,7 +113,7 @@ function renderCorner() {
   $('snowNote').textContent = sc < SNOWMAN_ITEMS.length ? `${sc} z ${SNOWMAN_ITEMS.length}. Další: ${SNOWMAN_ITEMS[sc]}` : 'Sněhulák má všechno!';
 }
 function renderCards() {
-  $('albumNote').textContent = `Máš ${progress.cards.length} z ${CARDS.length} kartiček. Nové dostaneš za dohrané hry.`;
+  $('albumNote').textContent = `Máš ${ownedCards()} z ${CARDS.length} kartiček. Nové dostaneš za dohrané hry.`;
   $('album').replaceChildren(...CARDS.map((c) => {
     const owned = progress.cards.includes(c.id);
     const d = document.createElement('div');
@@ -139,7 +143,7 @@ saveProgress(progress);
 // ---------- elves who get stuck and need a game played to fly on ----------
 const STUCK_EVERY = 20 * 60e3;
 const elfTime = (h, now) => (progress.stuck?.id === h.id ? progress.stuck.at : now) - (progress.elfDelay[h.id] || 0);
-const verb = (h, he, she) => (h.name.startsWith('Skřítka') ? she : he);
+const verb = (h, he, she) => (/^(Skřítka|Andělka)/.test(h.name) ? she : he);
 const stuckElf = () => progress.stuck && HELPERS.find((h) => h.id === progress.stuck.id);
 const stuckGame = () => progress.stuck && gamesFor(AGE).find((g) => g.id === progress.stuck.game); // a game the age hides frees the elf
 // A saved stuck elf or game may no longer exist (renamed in a newer version).
@@ -328,7 +332,7 @@ $('settings').addEventListener('close', () => {
   saveSettings(settings);
   // Pictures and texts are made for one present-bringer when the page loads: switching needs a fresh start.
   if (settings.hero !== HERO || settings.age !== AGE) { location.reload(); return; }
-  stops = plan(cityOf(settings.home), settings.arrive);
+  stops = plan(cityOf(settings.home), settings.arrive, undefined, FROM);
 });
 if (!settings.configured) openSettings();
 if (HERO !== 'santa') $('local').previousElementSibling.textContent = 'U dětí pod obláčkem je';
@@ -362,13 +366,13 @@ const closeCard = () => { if (state.selected) select(state.selected); };
 function letterStatus(now) {
   if (!progress.letter.length) return 'zatím nenapsaný';
   if (!progress.letterPicked && now - progress.letterAt < LETTER_PICKUP_MS) return 'čeká za oknem';
-  return 'vyzvedl Skřítek Pepík';
+  return `vyzvedl ${HELPERS[0].name}`;
 }
 function checkLetter(now) {
   if (progress.letter.length && !progress.letterPicked && now - progress.letterAt >= LETTER_PICKUP_MS) {
     progress.letterPicked = true;
     saveProgress(progress);
-    toast('Skřítek Pepík vyzvedl tvůj dopis za oknem! Už letí k Ježíškovi.');
+    toast(`${HELPERS[0].name} vyzvedl tvůj dopis za oknem! Už letí k Ježíškovi.`);
   }
 }
 
@@ -387,7 +391,7 @@ function fillCard(t, p, city, over, practicing) {
   if (santa) {
     const L = stops.length - 1, i = Math.min(p.i, L - 1), tEnd = stops.at(-1).t;
     const speed = practicing ? p.speed : t > stops[0].t && t < tEnd ? km(stops[i], stops[i + 1]) / ((stops[i + 1].t - stops[i].t) / HOUR) : 0;
-    from = 'Severní pól'; fromSub = 'start ' + hm(stops[0].t);
+    from = stops[0].n; fromSub = 'start ' + hm(stops[0].t);
     to = city.name; toSub = 'přílet ' + settings.arrive;
     f = Math.min(1, Math.max(0, (t - stops[0].t) / (tEnd - stops[0].t)));
     rows = [['Výška', '3 000 m · nad mraky'], ['Rychlost', speed ? Math.round(speed).toLocaleString('cs-CZ') + ' km/h' : 'stojí'],
@@ -398,7 +402,7 @@ function fillCard(t, p, city, over, practicing) {
     f = st.g;
     const mine = h.id === 'SKR 01' && progress.letterPicked;
     rows = [isStuck ? ['Stav', `${verb(h, 'Uvízl', 'Uvízla')}! Potřebuje pomoc`] : ['Veze', mine ? 'dopisy od dětí, i ten tvůj!' : h.cargo], ['Rychlost', isStuck ? 'stojí' : Math.round(st.speed).toLocaleString('cs-CZ') + ' km/h'],
-      ['Výška', 'nízko nad střechami'], ['Místní čas pod saněmi', solarTime(t, st.lon)], ['Táhnou', '2 sobi'], ['Do cíle', Math.round(km(st, st.to)).toLocaleString('cs-CZ') + ' km']];
+      ['Výška', 'nízko nad střechami'], [HERO === 'santa' ? 'Místní čas pod saněmi' : 'Místní čas dole', solarTime(t, st.lon)], HERO === 'santa' ? ['Táhnou', '2 sobi'] : ['Letí', 'na vlastních křídlech'], ['Do cíle', Math.round(km(st, st.to)).toLocaleString('cs-CZ') + ' km']];
   }
   const help = !santa && progress.stuck?.id === id;
   $('iHelp').hidden = !help;
@@ -434,8 +438,12 @@ function loop(ts) {
 
   const L = stops.length - 1;
   let status, over;
-  if (off) { status = { practice: 'Trénuje let kolem severního pólu', home: 'Letí domů na severní pól', rest: 'Odpočívá a lítá kolem pólu' }[off.phase]; over = off.phase === 'home' ? 'cestou domů' : 'Arktida'; }
-  else if (t <= stops[0].t) { status = 'Chystá se na Severním pólu'; over = 'Severní pól'; }
+  if (off) {
+    status = (FROM === 'pole'
+      ? { practice: 'Trénuje let kolem severního pólu', home: 'Letí domů na severní pól', rest: 'Odpočívá a lítá kolem pólu' }
+      : { practice: 'Krouží nad Betlémem a chystá se', home: 'Vrací se do Betléma', rest: 'Odpočívá a krouží nad Betlémem' })[off.phase];
+    over = off.phase === 'home' ? 'cestou domů' : FROM === 'pole' ? 'Arktida' : 'Betlém';
+  } else if (t <= stops[0].t) { status = FROM === 'pole' ? 'Chystá se na Severním pólu' : 'Chystá se v Betlémě'; over = stops[0].n; }
   else if (t >= tEnd) { status = 'Je u tebe doma!'; over = city.name; }
   else if (p.k < 0.3) { status = 'Právě nad ' + stops[p.i].inn; over = stops[p.i].n; }
   else if (p.k > 0.7) { status = 'Právě nad ' + stops[p.i + 1].inn; over = stops[p.i + 1].n; }

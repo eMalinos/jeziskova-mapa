@@ -1,5 +1,6 @@
 // Collectible cards and the child's own tree and snowman, which grow one piece per finished game.
 import { helperSVG, deerHead } from './sleigh.js';
+import { HERO } from './store.js';
 import { HELPERS } from './map.js';
 
 const placeArt = (c1, c2) => `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="62" r="40" fill="${c1}"/>
@@ -18,16 +19,22 @@ export const CARDS = [
     ['Liška', 'Najde každý komín i potmě.'],
     ['Skokan', 'Přeskočí i nejvyšší střechu.'],
   ].map(([name, fact, look]) => ({ id: 'deer-' + name, kind: 'Sob', name, fact, art: () => deerHead(look) })),
-  ...HELPERS.map((h) => ({ id: 'elf-' + h.id, kind: 'Skřítek', name: h.name, fact: `Létá po celém světě a veze ${h.cargo}.`, art: () => helperSVG(h.color, h.cap) })),
+  ...HELPERS.map((h) => ({ id: 'elf-' + h.id, kind: HERO === 'santa' ? 'Skřítek' : 'Andílek', name: h.name, fact: `Létá po celém světě a veze ${h.cargo}.`, art: () => helperSVG(h.color, h.cap) })),
   ...[
-    ['Severní pól', 'Tady Ježíšek bydlí a skřítci vyrábějí dárky.', '#E8F1FF', '#9FB7CF'],
-    ['Grónsko', 'Obrovský ostrov plný ledu. Tady sobi naposledy nabírají síly.', '#DCE8F7', '#6FA8FF'],
+    // Santa's journey starts at the North Pole, Ježíšek's in Bethlehem.
+    ...(HERO === 'santa' ? [
+      ['Severní pól', 'Tady Santa bydlí a skřítci vyrábějí dárky.', '#E8F1FF', '#9FB7CF'],
+      ['Grónsko', 'Obrovský ostrov plný ledu. Tady sobi naposledy nabírají síly.', '#DCE8F7', '#6FA8FF'],
+    ] : [
+      ['Betlém', 'Tady se Ježíšek narodil. Odtud každý rok vyráží s andílky.', '#E3C29B', '#FFD54A'],
+      ['Indický oceán', 'Nad teplým mořem andílci nabírají síly na dlouhou cestu.', '#4E8FE8', '#5EE0B5'],
+    ]),
     ['Nový Zéland', 'Vánoce tu jsou v létě a děti se koupou v moři.', '#5CC48F', '#4E8FE8'],
     ['Austrálie', 'Ježíšek tu často nosí dárky na pláž.', '#F2B632', '#E08A2E'],
     ['Japonsko', 'Na Vánoce se tu jí jahodový dort.', '#FF8FB1', '#FFFFFF'],
     ['Čína', 'Ulice tu svítí tisíci červených lampionů.', '#E5484D', '#FFC94D'],
     ['Indie', 'Na Vánoce tu zdobí mangovníky a banánovníky.', '#F08A24', '#2FA36B'],
-    ['Egypt', 'Sáně letí kolem pyramid v poušti.', '#E3C29B', '#C9A24A'],
+    ['Egypt', HERO === 'santa' ? 'Sáně letí kolem pyramid v poušti.' : 'Obláček letí kolem pyramid v poušti.', '#E3C29B', '#C9A24A'],
     ['Česko', 'U nás nosí dárky Ježíšek a peče se cukroví.', '#4E8FE8', '#E5484D'],
   ].map(([name, fact, c1, c2]) => ({ id: 'place-' + name, kind: 'Místo', name, fact, art: () => placeArt(c1, c2) })),
 ];

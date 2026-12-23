@@ -1,3 +1,4 @@
+import { HERO } from '../store.js';
 import deliver from './deliver.js';
 import feed from './feed.js';
 import rudolf from './rudolf.js';
@@ -42,7 +43,7 @@ const GUIDE = {
   dots: { levels: true, hard: ['Teček je víc. Někdy se počítá po dvou nebo po pěti.'], how: ['Na obrázku jsou tečky s čísly.', 'Ťukni na ně postupně podle čísel a čára je spojí.', 'Když spojíš všechny, uvidíš, co je to za obrázek.'] },
   math: { levels: true, hard: ['Příklady jsou těžší.'], how: ['Skřítek nakládá dárky a potřebuje pomoct s počítáním.', 'Spočítej příklad.', 'Ťukni na správné číslo dole.'] },
   deliver: { levels: true, hard: ['Domečků je víc a úlohy jsou těžší.'], how: ['V ulici stojí domečky a každý chce jiný dárek.', 'Ťukni na dárek v pytli a pak na domeček, kam patří.', 'Podívej se na obrázek nebo číslo na visačce dárku.'] },
-  letter: { how: ['Vyber až tři obrázky toho, co si přeješ.', 'Pak dej dopis za okno.', 'Skřítek Pepík si ho v noci vyzvedne.'] },
+  letter: { how: ['Vyber až tři obrázky toho, co si přeješ.', 'Pak dej dopis za okno.', `${HERO === 'santa' ? 'Skřítek' : 'Andílek'} Pepík si ho v noci vyzvedne.`] },
   sleep: { how: ['Až půjdeš spát, ťukni na Dobrou noc.', 'Ježíšek chodí jen k dětem, které spinkají.'] },
 };
 

@@ -91,11 +91,11 @@ const ELF_RIDER = (suit, cap) => `<path d="M10 22Q8 8 20 8Q32 8 30 22Z" fill="#8
 const reins = (from, to) => to.map(([x, y]) => `<path d="M60 22Q${(60 + x) / 2} ${Math.max(22, y) + 6} ${x} ${y}" stroke="#6B4226" stroke-width="1" fill="none"/>`).join('');
 
 // A little angel flying right, origin at its middle, about 30 × 34 units.
-function angel(x, y, s) {
+function angel(x, y, s, gown = '#DDEBFF') {
   return `<g transform="translate(${x} ${y}) scale(${s})">
     <path d="M-4 -6Q-18 -20 -20 -4Q-16 4 -4 0Z" fill="#FFFFFF" ${O} stroke-width="1"/><path d="M-2 -8Q-10 -26 -14 -12Q-12 -4 -2 -4Z" fill="#F4F8FF" ${O} stroke-width="1"/>
-    <path d="M-7 12Q-6 -2 2 -2Q10 -2 9 12Z" fill="#DDEBFF" ${O} stroke-width="1"/>
-    <path d="M5 2L13 -1" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M5 2L13 -1" stroke="#DDEBFF" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M-7 12Q-6 -2 2 -2Q10 -2 9 12Z" fill="${gown}" ${O} stroke-width="1"/>
+    <path d="M5 2L13 -1" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M5 2L13 -1" stroke="${gown}" stroke-width="2.2" stroke-linecap="round"/>
     <circle cx="13.6" cy="-1.2" r="1.7" fill="#F9D3BC" ${O} stroke-width=".7"/>
     <circle cx="2" cy="-9" r="6.4" fill="#F9D3BC" ${O} stroke-width="1"/>
     <path d="M-4 -11Q-2 -17 3 -16Q8 -16 8 -11Q5 -14 2 -13Q-1 -14 -4 -11Z" fill="#F6C94C" ${O} stroke-width=".8"/>
@@ -131,6 +131,15 @@ export function sleighSVG() {
 
 // A helper elf's small sleigh with one pair of reindeer, in the elf team's colour. Box 116 × 82.
 export function helperSVG(color, cap = '#E5484D') {
+  // Ježíšek's helpers are angels: one in the team's colour, a present in its arms and a trail of sparkles.
+  if (HERO !== 'santa') {
+    return `<svg class="inked" viewBox="-2 -22 116 82" aria-hidden="true">
+      <g fill="#FFE27A"><circle cx="6" cy="30" r="1.6"/><circle cx="14" cy="22" r="2.2"/><circle cx="4" cy="16" r="1.2"/><circle cx="20" cy="34" r="1.4"/></g>
+      ${angel(58, 24, 2.2, color)}
+      <rect x="82" y="12" width="16" height="14" rx="2" fill="${cap}" ${O} stroke-width="1.2"/><rect x="88.5" y="12" width="3" height="14" fill="#FFF"/>
+      <path d="M90 12c-3-5-8-4-6-1s6 1 6 1c0 0 4 2 6-1s-3-4-6 1z" fill="#FFF" ${O} stroke-width=".9"/>
+    </svg>`;
+  }
   return `<svg class="inked" viewBox="-2 -22 116 82" aria-hidden="true">${reins(60, [[95, 21], [89, 29]])}${deer(90, 26, 0.92, false, true)}${sled(color, '#F4F7FF', ELF_RIDER(color, cap))}${deer(84, 34, 1, false, false)}</svg>`;
 }
 

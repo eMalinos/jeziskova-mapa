@@ -12,7 +12,12 @@ export const HELPERS = [
   { id: 'SKR 04', name: 'Skřítka Ema', cargo: 'rolničky', leg: 3.5, color: '#E08A2E', cap: '#E5484D' },
   { id: 'SKR 05', name: 'Skřítek Vítek', cargo: 'sušenky a mléko', leg: 4.5, color: '#2E9E9E', cap: '#FFC94D' },
   { id: 'SKR 06', name: 'Skřítka Lucka', cargo: 'náhradní sáně', leg: 3, color: '#D94F7A', cap: '#5EE0B5' },
-];
+].map((h) => (HERO === 'santa' ? h : {
+  // With Ježíšek the helpers are angels (andílek / andělka) carrying angel things.
+  ...h,
+  name: h.name.replace('Skřítka', 'Andělka').replace('Skřítek', 'Andílek'),
+  cargo: { 'mrkve pro soby': 'hvězdný prach', 'náhradní sáně': 'zvonečky pro Ježíška' }[h.cargo] || h.cargo,
+}));
 
 // The n-th stop of elf k: a random place, the same on every device and after every reload.
 // Even stops come from even places and odd from odd ones, so two stops in a row always differ.

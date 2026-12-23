@@ -1,4 +1,5 @@
 // Dopis Ježíškovi: pick up to three wishes as pictures, then send the letter off in the sleigh.
+import { HERO } from '../store.js';
 import { finishScreen } from './ui.js';
 
 const TOYS = [
@@ -81,7 +82,7 @@ export default {
         env.remove();
         el.querySelector('.spot').setAttribute('opacity', '0');
         el.querySelector('.put').setAttribute('opacity', '1');
-        setTimeout(() => finishScreen(el, 'Dopis čeká za oknem!', 'V noci si ho vyzvedne skřítek Pepík a dá ho Ježíškovi do saní. Na mapě uvidíš, až ho vyzvedne.',
+        setTimeout(() => finishScreen(el, 'Dopis čeká za oknem!', (HERO === 'santa' ? 'V noci si ho vyzvedne skřítek Pepík a dá ho Ježíškovi do saní.' : 'V noci si ho vyzvedne andílek Pepík a donese ho Ježíškovi.') + ' Na mapě uvidíš, až ho vyzvedne.',
           () => api.finish({ stars: 1, gifts: 1, letter, letterAt: Date.now() })), 900);
       };
       env.addEventListener('click', () => { if (!drag?.moved) place(); });
