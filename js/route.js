@@ -128,13 +128,15 @@ export function track(stops, i = stops.length - 1, k = 0) {
 }
 
 // Night side of the Earth on 24 December (sun declination ≈ -23.44°) as an SVG path in world units.
-export function nightPath(t) {
+// Night side of the Earth at time t; shift (degrees of latitude) moves the edge further into the night,
+// so a few shifted copies stacked on top of each other give a soft twilight edge without any blur filter.
+export function nightPath(t, shift = 0) {
   const d = new Date(t);
   const utcH = d.getUTCHours() + d.getUTCMinutes() / 60;
   const sunLon = -(utcH - 12) * 15, tanDec = Math.tan(-23.44 * Math.PI / 180);
   const pts = [];
   for (let lon = -560; lon <= 560; lon += 5) {
-    const lat = Math.atan(-Math.cos((lon - sunLon) * Math.PI / 180) / tanDec) * 180 / Math.PI;
+    const lat = Math.atan(-Math.cos((lon - sunLon) * Math.PI / 180) / tanDec) * 180 / Math.PI + shift;
     pts.push(U(lon, lat).map((v) => v.toFixed(0)).join(' '));
   }
   return 'M' + pts.join('L') + 'L' + U(560, 120).join(' ') + 'L' + U(-560, 120).join(' ') + 'Z';

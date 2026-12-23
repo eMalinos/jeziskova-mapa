@@ -43,6 +43,9 @@ const TREE = `<svg viewBox="0 0 40 52" aria-hidden="true"><rect x="17" y="42" wi
   <path d="M20 4L34 26H26L37 42H3L14 26H6Z" fill="#1F8A4C"/><path d="M20 0l2.2 4.6 5 .5-3.8 3.3 1.1 4.9L20 10.8l-4.5 2.5 1.1-4.9-3.8-3.3 5-.5z" fill="#F2C14E"/>
   <circle cx="15" cy="30" r="2.2" fill="#E5484D"/><circle cx="25" cy="34" r="2.2" fill="#4E8FE8"/><circle cx="21" cy="20" r="2" fill="#F2C14E"/><circle cx="12" cy="39" r="2" fill="#F2C14E"/><circle cx="29" cy="40" r="2" fill="#E5484D"/></svg>`;
 
+// Soft twilight edge: night drawn 24 times, each copy shifted a little further into the dark.
+const NIGHT_SHIFTS = Array.from({ length: 24 }, (_, i) => -3.8 + i * 0.33);
+
 const pts = (list) => list.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join(' ');
 
 // A wrapped gift on the map, in the same outlined cartoon style; gold ones give an extra star.
@@ -72,24 +75,17 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
       <linearGradient id="landG" x1="0" y1="0" x2="0" y2="${WORLD_H}" gradientUnits="userSpaceOnUse">
         <stop offset="0" stop-color="#F4F8FF"/><stop offset=".16" stop-color="#DCE8F7"/><stop offset=".24" stop-color="#A3BACF"/>
         <stop offset=".36" stop-color="#5D7F86"/><stop offset=".55" stop-color="#6B7B4E"/><stop offset=".75" stop-color="#4F7A4A"/><stop offset="1" stop-color="#6E8A5A"/></linearGradient>
-      <linearGradient id="auroraG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5EF2B5" stop-opacity="0"/>
-        <stop offset=".5" stop-color="#5EF2B5" stop-opacity=".55"/><stop offset=".8" stop-color="#7A6CF2" stop-opacity=".3"/><stop offset="1" stop-color="#7A6CF2" stop-opacity="0"/></linearGradient>
-      <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
-      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      <mask id="nightMask" maskUnits="userSpaceOnUse" x="-2600" y="-500" width="5200" height="1800"><path class="night-m" fill="#FFFFFF" filter="url(#soft)"/></mask>
+      <clipPath id="nightClip" clipPathUnits="userSpaceOnUse"><path class="night-c"/></clipPath>
     </defs>
     <rect x="-2600" y="-500" width="5200" height="1800" fill="url(#sea)"/>
     <path id="land" d="${data.land}" fill="url(#landG)" stroke="#E8F1FF" stroke-opacity=".35" stroke-width=".6" vector-effect="non-scaling-stroke"/>
     <use href="#land" x="-2000"/>
     <path id="cz" d="${data.cz}" fill="#FFC94D" fill-opacity=".22" stroke="#FFC94D" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
     <use href="#cz" x="-2000"/>
-    <path class="night" fill="#020818" opacity=".62" filter="url(#soft)"/>
-    <g mask="url(#nightMask)" filter="url(#glow)" stroke="#FFD27A" stroke-linecap="round" fill="none">
+    <g class="night" fill="#020818">${NIGHT_SHIFTS.map(() => '<path opacity=".034"/>').join('')}</g>
+    <g clip-path="url(#nightClip)" stroke="#FFD27A" stroke-linecap="round" fill="none">
       <g id="lights"><path d="${lights[0]}" stroke-width="2" opacity=".7" vector-effect="non-scaling-stroke"/><path d="${lights[1]}" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="${lights[2]}" stroke-width="4.5" vector-effect="non-scaling-stroke"/></g>
       <use href="#lights" x="-2000"/>
-    </g>
-    <g class="aurora" hidden>
-      <rect x="-2600" y="${U(0, 80)[1]}" width="5200" height="${U(0, 60)[1] - U(0, 80)[1]}" fill="url(#auroraG)" filter="url(#soft)"/>
     </g>
     <polyline class="sel-route" fill="none" stroke="#9FD7FF" stroke-opacity=".6" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
     <polyline class="sel-trail" fill="none" stroke="#9FD7FF" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
@@ -104,6 +100,10 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
   <div class="ov"></div>`;
 
   const svg = root.querySelector('svg');
+  const aurora = document.createElement('div');
+  aurora.className = 'aurora';
+  aurora.hidden = true;
+  root.querySelector('.ov').before(aurora);
   const ov = root.querySelector('.ov');
   const $ = (s) => svg.querySelector(s);
 
@@ -200,7 +200,10 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
     zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(e.deltaY * 0.002));
   }, { passive: false });
 
-  let routeFor = null, routePts = '';
+  let routeFor = null, trailFor = '', nightFor = -1, cam = null;
+  // Writing the same value again still makes the browser re-check styles, so skip unchanged writes.
+  const setT = (el, v) => { if (el._t !== v) { el._t = v; el.style.transform = v; } };
+  const show = (el, on) => { if (el.hidden === on) el.hidden = !on; };
 
   function render({ t, stops, p, city, left, rewards, selected, gifts, stuck }) {
     const vw = root.clientWidth, vh = root.clientHeight;
@@ -225,39 +228,56 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
     cy = Math.min(WORLD_H - H / 2 + 40, Math.max(H / 2 - 160, free ? free.cy : py + (0.5 - fy) * H));
     if (free) free.cy = cy;
     view = { cx, cy, W, vw, vh, Wfar };
-    follow.hidden = !free;
-    const vx = cx - W / 2, vy = cy - H / 2;
-    svg.setAttribute('viewBox', `${vx.toFixed(2)} ${vy.toFixed(2)} ${W.toFixed(2)} ${H.toFixed(2)}`);
+    show(follow, !!free);
+    let vx = cx - W / 2, vy = cy - H / 2, Hh = H;
+    // Repainting the big map is the costly part: only move the camera once it has moved a third of a pixel.
+    const moved = !cam || vw !== cam.vw || vh !== cam.vh || Math.abs(W / cam.W - 1) > 5e-4 ||
+      Math.abs(vx - cam.vx) / W * vw > 0.33 || Math.abs(vy - cam.vy) / H * vh > 0.33;
+    if (moved) {
+      cam = { vx, vy, W, H, cx, vw, vh };
+      svg.setAttribute('viewBox', `${vx.toFixed(2)} ${vy.toFixed(2)} ${W.toFixed(2)} ${H.toFixed(2)}`);
+    } else ({ vx, vy, W, H: Hh, cx } = cam);
     // Overlay markers use whichever copy of the world is nearest the camera.
     const S = (x, y) => {
       x += 2000 * Math.round((cx - x) / 2000);
-      return [(x - vx) / W * vw, (y - vy) / H * vh];
+      return [(x - vx) / W * vw, (y - vy) / Hh * vh];
     };
-    const place = (el, x, y, rot = 0, flip = 1) => {
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${rot.toFixed(1)}deg) scaleX(${flip})`;
-    };
+    const place = (el, x, y, rot = 0, flip = 1) =>
+      setT(el, `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${rot.toFixed(0)}deg) scaleX(${flip})`);
     const visible = (x, y) => x > -90 && x < vw + 90 && y > -60 && y < vh + 60;
 
-    const night = nightPath(t);
-    $('.night').setAttribute('d', night);
-    $('.night-m').setAttribute('d', night);
-    if (routeFor !== stops) { routeFor = stops; routePts = pts(track(stops)); }
-    $('.route').setAttribute('points', routePts);
-    const trail = p.free ? '' : pts(track(stops, p.i, p.k));
-    $('.trail').setAttribute('points', trail);
-    svg.querySelectorAll('.trail-r').forEach((l) => l.setAttribute('points', trail));
-    $('.rainbow').hidden = !rewards.rainbow;
-    $('.aurora').hidden = !rewards.aurora;
+    // The night edge moves a quarter of a degree a minute: once a minute is plenty.
+    const minute = Math.floor(t / 60e3);
+    if (minute !== nightFor) {
+      nightFor = minute;
+      [...$('.night').children].forEach((n, i) => n.setAttribute('d', nightPath(t, NIGHT_SHIFTS[i])));
+      $('.night-c').setAttribute('d', nightPath(t, 1));
+    }
+    if (routeFor !== stops) { routeFor = stops; trailFor = ''; $('.route').setAttribute('points', pts(track(stops))); }
+    // Redraw the trail once its tip (Santa) has moved a screen pixel.
+    const trailKey = p.free ? 'free' : `${p.i} ${Math.round(px / W * vw)} ${Math.round(py / W * vw)} ${!!rewards.rainbow}`;
+    if (moved || trailKey !== trailFor) {
+      trailFor = trailKey;
+      const trail = p.free ? '' : pts(track(stops, p.i, p.k));
+      $('.trail').setAttribute('points', trail);
+      if (rewards.rainbow) svg.querySelectorAll('.trail-r').forEach((l) => l.setAttribute('points', trail));
+    }
+    show($('.rainbow'), rewards.rainbow);
+    show(aurora, rewards.aurora);
+    if (rewards.aurora) {
+      const top = S(0, U(0, 80)[1])[1], bottom = S(0, U(0, 58)[1])[1];
+      setT(aurora, `translateY(${top.toFixed(0)}px) scaleY(${((bottom - top) / 100).toFixed(3)})`);
+    }
 
     // Stop labels, only while zoomed out.
     stops.slice(1, -1).forEach((s, i) => {
       let el = labels[i];
       if (!el) { el = labels[i] = document.createElement('span'); el.className = 'stop'; ov.prepend(el); }
       const [x, y] = S(...U(s.lon, s.lat));
-      el.textContent = s.n;
+      if (el.textContent !== s.n) el.textContent = s.n;
       el.classList.toggle('done', t >= s.t);
-      el.hidden = h < 0.25 || !visible(x, y);
-      el.style.transform = `translate(${x.toFixed(1)}px, ${(y + 14).toFixed(1)}px) translateX(-50%)`;
+      show(el, h >= 0.25 && visible(x, y));
+      setT(el, `translate(${x.toFixed(1)}px, ${(y + 14).toFixed(1)}px) translateX(-50%)`);
     });
 
     const [hx, hy] = S(...U(city.lon, city.lat));
@@ -266,14 +286,15 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
       home.innerHTML = '<span></span><i></i><b></b>';
       home.firstChild.textContent = `Tvůj dům · ${city.name}`;
     }
-    home.style.transform = `translate(${hx.toFixed(1)}px, ${hy.toFixed(1)}px) translate(-50%, -100%)`;
-    home.hidden = !visible(hx, hy);
+    setT(home, `translate(${hx.toFixed(1)}px, ${hy.toFixed(1)}px) translate(-50%, -100%)`);
+    show(home, visible(hx, hy));
 
     const decoSize = Math.max(26, Math.min(46, 46 * (1 - h) + 26 * h));
     decor.forEach((d) => {
       const [x, y] = S(...d.xy);
-      d.el.hidden = !rewards[d.kind] || !visible(x, y);
-      d.el.style.width = decoSize + 'px';
+      show(d.el, rewards[d.kind] && visible(x, y));
+      const w = decoSize.toFixed(0) + 'px';
+      if (d.el.style.width !== w) d.el.style.width = w;
       place(d.el, x, y);
     });
 
@@ -294,8 +315,8 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
         el.setAttribute('aria-label', `Dárek s hrou ${g.game.name}: ${g.name}`);
       }
       const [x, y] = S(...U(g.lon, g.lat));
-      el.hidden = !g.ready || !visible(x, y);
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -80%)`;
+      show(el, g.ready && visible(x, y));
+      setT(el, `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -80%)`);
     });
 
     let selHelper = null;
@@ -306,10 +327,10 @@ export async function createMap(root, { onSelect, onGift, helperTime, onEmpty })
       const sel = selected === hp.id, isStuck = stuck === hp.id;
       hp.el.classList.toggle('selected', sel);
       hp.el.classList.toggle('stuck', isStuck);
-      hp.el.hidden = !visible(x, y);
+      show(hp.el, visible(x, y));
       // A stuck elf hangs level, with a speech bubble that stays readable whichever way he faces.
       place(hp.el, x, y, isStuck ? 0 : rot, flip);
-      if (isStuck) hp.el.lastChild.style.transform = `translateX(-50%) scaleX(${flip})`;
+      if (isStuck) setT(hp.el.lastChild, `translateX(-50%) scaleX(${flip})`);
       if (sel) selHelper = st;
     });
     // A selected helper shows its own track, like a selected flight.
