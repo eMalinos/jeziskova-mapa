@@ -33,13 +33,16 @@ function stopOf(k, n) {
   return WORLD[(((x ^ (x >>> 13)) >>> 0) % half) * 2 + (n & 1)];
 }
 
+// One flight takes leg × 3 minutes: slow, but you can watch the helpers move across the map.
+const FLIGHT = 3 * 60e3;
+
 // Where a helper is at time t (already shifted by any time the elf spent stuck, see app.js).
 export function helperAt(h, t) {
   const k = HELPERS.findIndex((x) => x.id === h.id); // map markers are copies, so match by id
-  const u = t / HOUR / h.leg + k * 0.37, n = Math.floor(u), g = u - n;
+  const u = t / (h.leg * FLIGHT) + k * 0.37, n = Math.floor(u), g = u - n;
   const from = stopOf(k, n);
   const to = stopOf(k, n + 1);
-  return { ...gc(from, to, g), from, to, g, hd: legHeading(from, to, g), speed: km(from, to) / h.leg };
+  return { ...gc(from, to, g), from, to, g, hd: legHeading(from, to, g), speed: km(from, to) / (h.leg * FLIGHT / HOUR) };
 }
 
 const DECOR = {
