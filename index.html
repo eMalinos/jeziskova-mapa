@@ -28,14 +28,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .helper.stuck{opacity:1}
 .helper.stuck .bubble{display:block;position:absolute;left:50%;bottom:100%;padding:3px 10px;border-radius:12px;background:#FFF;color:#E5484D;font-weight:800;font-size:14px;border:2px solid #3B2416;white-space:nowrap;animation:bubble 1s ease-in-out infinite alternate}
 @keyframes bubble{to{margin-bottom:5px}}
-.gift{width:48px;height:48px;padding:0;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45))}
+.gift{width:48px;height:48px;padding:0}
+/* The shadow sits on the bobbing svg itself: on its parent every bob frame would be filtered again (slow on tablets). */
+.gift svg{filter:drop-shadow(0 6px 6px rgba(0,0,0,.45))}
 .gift.hl::after,.helper.hl::after{content:'';position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:5px solid var(--gold);animation:ring .9s ease-out 3 both;pointer-events:none}
 @keyframes ring{from{transform:scale(.4);opacity:1}to{transform:scale(1.3);opacity:0}}
 .find-btn{display:flex;align-items:center;gap:4px;height:48px;padding:0 14px 0 10px;border-radius:999px;background:var(--gold);color:var(--ink);font-weight:800;font-size:18px;flex:none;margin-left:auto}
 .find-btn+.games-btn{margin-left:8px}
 @media (max-width:390px){.onair{font-size:0;gap:0}.find-btn{padding:0 12px 0 8px}#bar{gap:8px}}
 .gift svg{display:block;animation:bob 2.4s ease-in-out infinite}
-.gift.gold{filter:drop-shadow(0 0 8px #FFD35C) drop-shadow(0 0 16px rgba(255,211,92,.6))}
+.gift.gold svg{filter:drop-shadow(0 0 8px #FFD35C) drop-shadow(0 0 16px rgba(255,211,92,.6))}
 @keyframes bob{50%{transform:translateY(-6px) rotate(4deg)}}
 .decor{height:auto;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
 .decor svg{height:auto;aspect-ratio:40/52}
@@ -154,6 +156,8 @@ h3{margin:18px 0 6px;font-size:22px}
 .lock{display:flex;align-items:center;gap:4px;color:var(--muted);font-weight:700}
 
 #game{position:fixed;inset:0;background:#0B1B3F;display:flex;flex-direction:column}
+/* Under an open game the map's animations would keep the tablet repainting the whole hidden map. */
+body:has(#game:not([hidden])) #map{visibility:hidden}
 .ghead{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
 .ghead h2{margin:0;font-size:24px;flex:1}
 .back{display:flex;align-items:center;gap:6px;height:48px;padding:0 16px 0 10px;border-radius:999px;background:var(--paper);color:var(--ink);font-weight:800}

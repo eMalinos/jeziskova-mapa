@@ -37,7 +37,7 @@ export function simon(el, api, items, texts, glide = false) {
   const btns = items.map(({ label, art }, i) => {
     const b = document.createElement('button');
     b.setAttribute('aria-label', label);
-    b.style.cssText = 'aspect-ratio:1;border-radius:28px;background:rgba(244,247,255,.1);padding:14%;transition:transform .15s,background .15s';
+    b.style.cssText = 'aspect-ratio:1;border-radius:28px;background:rgba(244,247,255,.1);padding:14%;transition:transform .15s,background .15s;will-change:transform';
     b.innerHTML = art;
     b.addEventListener('click', () => {
       flash(i);
