@@ -1,15 +1,14 @@
 // Zahraj na rolničky: watch the bells light up, then tap them in the same order. Melodies grow from 2 to 5 notes.
-import { finishScreen, shake, rnd, byLevel } from './ui.js';
+import { finishScreen, shake, rnd, byLevel, afterPaint, audio as ctx } from './ui.js';
 
 const BELLS = [['červená', '#E5484D', 523.3], ['zelená', '#2FA36B', 659.3], ['modrá', '#4E8FE8', 784.0], ['žlutá', '#F2B632', 1046.5]];
 const bell = (c) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 0-6 3-6 7v5l-2 3h16l-2-3v-5c0-4-2-7-6-7z" fill="${c}"/><circle cx="12" cy="20" r="2" fill="#C9A24A"/><path d="M9 3q3-3 6 0" stroke="#FFF" stroke-width="2" fill="none"/>
   <circle cx="10" cy="11" r="1.6" fill="#FFF" stroke="#3B2416" stroke-width=".5"/><circle cx="14" cy="11" r="1.6" fill="#FFF" stroke="#3B2416" stroke-width=".5"/><circle cx="10.3" cy="11.3" r=".9" fill="#3B2416"/><circle cx="14.3" cy="11.3" r=".9" fill="#3B2416"/>
   <path d="M10 14q2 1.8 4 0" stroke="#3B2416" stroke-width=".8" fill="none" stroke-linecap="round"/></svg>`;
 
-let audio;
 export function ding(freq, glide = false) {
   try {
-    audio = audio || new AudioContext();
+    const audio = ctx();
     const o = audio.createOscillator(), g = audio.createGain();
     o.type = glide ? 'sine' : 'triangle';
     o.frequency.setValueAtTime(freq, audio.currentTime);
@@ -75,10 +74,16 @@ export function simon(el, api, items, texts, glide = false) {
     if (!alive) return;
     msg.textContent = 'Poslouchej…';
     el.querySelector('.lvl').textContent = texts.round(seq.length);
-    seq.forEach((i, n) => timers.push(setTimeout(() => flash(i), 700 + n * TEMPO)));
-    timers.push(setTimeout(() => { pos = 0; listening = true; msg.textContent = 'Teď ty!'; }, 700 + seq.length * TEMPO));
+    // One note after another, each timed from the previous: a busy moment delays the tune but never squeezes notes together.
+    const note = (n) => timers.push(setTimeout(() => {
+      if (!alive) return;
+      if (n === seq.length) { pos = 0; listening = true; msg.textContent = 'Teď ty!'; return; }
+      flash(seq[n]);
+      note(n + 1);
+    }, n ? TEMPO : 900));
+    note(0);
   }
-  play();
+  afterPaint(play);
   return () => { alive = false; timers.forEach(clearTimeout); };
 }
 

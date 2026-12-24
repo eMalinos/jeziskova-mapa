@@ -1,5 +1,5 @@
 // Koulovačka: elves pop up behind snow walls; tap one to hit it with a snowball. Ten hits wins.
-import { finishScreen, rnd, byLevel, shake } from './ui.js';
+import { finishScreen, rnd, byLevel, shake, afterPaint } from './ui.js';
 import { elfHead, santaHead, deerHead } from '../sleigh.js';
 
 const ELF = (cap) => elfHead(cap);
@@ -67,7 +67,7 @@ export default {
       setTimeout(() => { if (s.n === n) { s.up = false; s.b.style.bottom = '-70%'; } }, STAY);
       timer = setTimeout(pop, 650 + rnd(500));
     }
-    pop();
+    timer = setTimeout(() => afterPaint(pop), 600); // the first elf only once the drifts are on screen
     return () => { alive = false; clearTimeout(timer); };
   },
 };

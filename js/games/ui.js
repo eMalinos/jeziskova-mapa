@@ -12,6 +12,14 @@ export const byLevel = (api, list) => list[(api.level || 1) - 1];
 // For games whose tables are already split by age: pick by stars alone, so age is not counted twice.
 export const byStars = (api, list) => list[levelOf(api.progress?.stars || 0) - 1];
 
+// Run fn once the game's new DOM is really on screen: rAF waits for the next paint, the second one for the one after it.
+// Timers started straight after innerHTML can run out on a slow device before the first paint, while the child sees nothing.
+export const afterPaint = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+
+// One shared AudioContext, created on the "Hrát!" tap: a context first made in a timer starts late or muted (Safari).
+let ac;
+export const audio = () => { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); return ac; };
+
 export const rnd = (n) => Math.floor(Math.random() * n);
 export const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -75,7 +83,7 @@ export function guideScreen(el, g, level, stars, onPlay) {
   if (sayBtn.hidden && globalThis.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', () => { if (el.isConnected && sayBtn.hidden) read(); }, { once: true });
   sayBtn.addEventListener('click', read);
   const play = el.querySelector('.gbtn');
-  play.addEventListener('click', () => { hush(); onPlay(); }, { once: true });
+  play.addEventListener('click', () => { hush(); try { audio(); } catch { /* no sound is fine */ } onPlay(); }, { once: true });
   play.focus();
 }
 
