@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { plan, where, heading, offNight, km, gc, track, solarTime, HOUR } from '../js/route.js';
+import { plan, where, heading, offNight, km, gc, track, HOUR } from '../js/route.js';
 
 const praha = { lat: 50.0755, lon: 14.4378 };
 const st = plan(praha, '19:30', 2026);
@@ -25,11 +25,18 @@ assert.ok(gc(st[1], st[2], 0.25).lat > 55);
 // The drawn track has no jumps across the map (consecutive points close together).
 const tr = track(st);
 tr.slice(1).forEach((p, i) => assert.ok(Math.hypot(p[0] - tr[i][0], p[1] - tr[i][1]) < 120, `jump at ${i}`));
-// Under the sleigh it is always about the arrival time of evening (±20 min), from New Zealand on.
-for (let i = 2; i < st.length; i++) {
-  const [h, m] = solarTime(st[i].t, st[i].lon).split(':').map(Number);
-  assert.ok(Math.abs(h * 60 + m - (19 * 60 + 30)) <= 20, `${st[i].n}: ${h}:${m}`);
-}
+// Every world stop at its local midnight, like the radar trackers, while he can keep up;
+// in the last hour before home he sprints through the rest, at one speed, and no stop is left out.
+const hm = (s) => new Date(s.t).toISOString().slice(11, 16);
+assert.deepEqual(st.slice(2, 6).map((s) => [s.n, hm(s)]), [['Nový Zéland', '11:00'], ['Austrálie', '13:00'], ['Japonsko', '15:00'], ['Čína', '16:00']]);
+assert.deepEqual(st.slice(6, -1).map((s) => s.n), ['Indie', 'Arábie', 'Egypt', 'Řecko', 'Polsko']);
+const sprint = st.slice(5).map((s, i, a) => i && km(a[i - 1], s) / ((s.t - a[i - 1].t) / HOUR)).slice(1);
+sprint.forEach((v) => assert.ok(Math.abs(v - sprint[0]) < 1e-6, `sprint speed ${v}`));
+// An arrival at noon makes no stop at midnight: all of them fit between the start and home.
+const noon = plan(praha, '12:00', 2026);
+assert.equal(noon.length, 12);
+noon.slice(1).forEach((s, i) => assert.ok(s.t > noon[i].t, `${s.n} after ${noon[i].n}`));
+assert.equal(new Date(noon.at(-1).t).toISOString(), '2026-12-24T11:00:00.000Z');
 // Flying west from Japan to China points left.
 const hd = heading(st, { i: 4, k: 0.5 });
 assert.ok(hd < 0 && hd > -180, `heading ${hd}`);

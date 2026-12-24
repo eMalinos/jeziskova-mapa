@@ -6,19 +6,22 @@ export const U = (lon, lat) => [(lon + 180) * K, (84 - lat) * K];
 export const WORLD_H = 783;
 export const HOUR = 3600e3;
 
-// Stops in order of falling longitude: Santa follows the evening west across time zones.
-// Real zones are bent into smooth 15°-per-hour steps, so he reaches Czechia exactly at the set time.
+// Stops in order of falling longitude, each with its real winter UTC offset: like the radar trackers,
+// Santa reaches every place at its local midnight. Egypt shares Greece's zone; it gets half an hour earlier
+// so the sleigh does not jump between the two.
 export const STOPS = [
-  ['Nový Zéland', 'Novým Zélandem', 174.8, -41.3],
-  ['Austrálie', 'Austrálií', 151.2, -33.9],
-  ['Japonsko', 'Japonskem', 139.7, 35.7],
-  ['Čína', 'Čínou', 116.4, 39.9],
-  ['Indie', 'Indií', 77.2, 28.6],
-  ['Arábie', 'Arábií', 55.3, 25.2],
-  ['Egypt', 'Egyptem', 31.2, 30.0],
-  ['Řecko', 'Řeckem', 23.7, 38.0],
-  ['Polsko', 'Polskem', 19.9, 50.06],
+  ['Nový Zéland', 'Novým Zélandem', 174.8, -41.3, 13],
+  ['Austrálie', 'Austrálií', 151.2, -33.9, 11],
+  ['Japonsko', 'Japonskem', 139.7, 35.7, 9],
+  ['Čína', 'Čínou', 116.4, 39.9, 8],
+  ['Indie', 'Indií', 77.2, 28.6, 5.5],
+  ['Arábie', 'Arábií', 55.3, 25.2, 4],
+  ['Egypt', 'Egyptem', 31.2, 30.0, 2.5],
+  ['Řecko', 'Řeckem', 23.7, 38.0, 2],
+  ['Polsko', 'Polskem', 19.9, 50.06, 1],
 ];
+// The last hour before the arrival at home is a sprint: stops whose midnight comes later are squeezed into it.
+const SPRINT = HOUR;
 
 // Great-circle point at fraction f between a and b ({lat, lon} in degrees), like flight tracks on a radar.
 export function gc(a, b, f) {
@@ -44,12 +47,14 @@ function gcRaw(a, b, f) {
 }
 
 // arrive = "HH:MM" Czech time (CET, UTC+1) on the evening of 24 December; times before noon mean the night after (25th).
+// The world stops follow local midnight; the ones still ahead at the arrival time are skipped for the flight home.
 // Longitudes are unwrapped westward (NZ is -185°, not 175°) so every leg is drawn the short way, west.
 // from: 'pole' (Santa starts at the North Pole, via Greenland) or 'betlem' (Ježíšek starts in Bethlehem, via the Indian Ocean).
 export function plan(home, arrive, year = new Date().getFullYear(), from = 'pole') {
   const [hh, mm] = arrive.split(':').map(Number);
   const tEnd = Date.UTC(year, 11, hh < 12 ? 25 : 24, hh - 1, mm);
-  const stops = STOPS.map(([n, inn, lon, lat]) => ({ n, inn, lon: lon - 360, lat, t: tEnd - (lon - home.lon) / 15 * HOUR }));
+  const midnight = Date.UTC(year, 11, 25); // 00:00 UTC on the 25th; local midnight = this minus the offset
+  const stops = STOPS.map(([n, inn, lon, lat, tz]) => ({ n, inn, lon: lon - 360, lat, t: midnight - tz * HOUR }));
   const tNZ = stops[0].t;
   stops.unshift(...(from === 'betlem' ? [
     { n: 'Betlém', inn: 'Betlémem', lon: 35.2 - 360, lat: 31.7, t: tNZ - 2.5 * HOUR, circle: true },
@@ -59,6 +64,12 @@ export function plan(home, arrive, year = new Date().getFullYear(), from = 'pole
     { n: 'Grónsko', inn: 'Grónskem', lon: -42, lat: 72, t: tNZ - 1.75 * HOUR },
   ]));
   stops.push({ n: 'Česko', inn: 'Českem', lon: home.lon - 360, lat: home.lat, t: tEnd });
+  // Late stops get times spread by distance from the last stop he still makes at midnight, so the sprint runs at one speed.
+  const a = stops.findLastIndex((s, i) => i < stops.length - 1 && s.t <= tEnd - SPRINT);
+  const legs = stops.slice(a + 1).map((s, i) => km(stops[a + i], s));
+  const total = legs.reduce((x, y) => x + y, 0);
+  let done = 0;
+  legs.forEach((d, i) => { done += d; stops[a + 1 + i].t = stops[a].t + (tEnd - stops[a].t) * done / total; });
   return stops;
 }
 
